@@ -1,0 +1,66 @@
+❌ REMOVE this:
+html<!-- Online Payment -->
+<div class="payment-option">
+    <div class="payment-option-header">
+        <div class="payment-icon">💳</div>
+        <div class="payment-option-content">
+            <h3>Online Payment</h3>
+            <p>Pay securely with your credit/debit card or online banking</p>
+        </div>
+    </div>
+    <div class="payment-features">
+        <ul>
+            <li>✓ Instant payment confirmation</li>
+            <li>✓ Secure payment gateway</li>
+            <li>✓ All major cards accepted</li>
+            <li>✓ Fast order processing</li>
+        </ul>
+    </div>
+    <button class="payment-btn" onclick="processOnlinePayment()">
+        🔒 Pay Now →
+    </button>
+</div>
+
+✅ ADD this (replace with):
+html<!-- Online Payment — TEMPORARILY DISABLED -->
+<div class="payment-option" style="opacity: 0.6; pointer-events: none; position: relative;">
+    <!-- Unavailable Badge -->
+    <div style="
+        position: absolute;
+        top: 14px; right: 14px;
+        background: #fef3c7;
+        color: #92400e;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 4px 12px;
+        border-radius: 50px;
+        border: 1px solid #fcd34d;
+        text-transform: uppercase;
+    ">⚠️ Coming Soon</div>
+
+    <div class="payment-option-header">
+        <div class="payment-icon">💳</div>
+        <div class="payment-option-content">
+            <h3>Online Payment</h3>
+            <p>Pay securely with your credit/debit card or online banking</p>
+        </div>
+    </div>
+    <div class="payment-features">
+        <ul>
+            <li>✓ Instant payment confirmation</li>
+            <li>✓ Secure payment gateway</li>
+            <li>✓ All major cards accepted</li>
+            <li>✓ Fast order processing</li>
+        </ul>
+    </div>
+    <button class="payment-btn" disabled style="
+        background: #d1d5db;
+        color: #6b7280;
+        cursor: not-allowed;
+        box-shadow: none;
+        opacity: 1;
+    ">
+        🔒 Currently Unavailable
+    </button>
+</div>

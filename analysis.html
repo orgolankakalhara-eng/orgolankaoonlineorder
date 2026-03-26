@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis — Orgo Lanka</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+    <!-- Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB3ShotxQBAXX52W9Z0pxDjU2flZCalEc0",
+            authDomain: "orgoadmin.firebaseapp.com",
+            projectId: "orgoadmin",
+            storageBucket: "orgoadmin.firebasestorage.app",
+            messagingSenderId: "608212207561",
+            appId: "1:608212207561:web:f4e69f27cb6d6c538f8a18",
+            measurementId: "G-3RP3WMZG1Y"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        window._db = db;
+        window._fsCollection = collection;
+        window._fsGetDocs = getDocs;
+        window._fsQuery = query;
+        window._fsOrderBy = orderBy;
+        window._fsDoc = doc;
+        window._fsGetDoc = getDoc;
+        window._firebaseReady = true;
+        console.log('✅ Firebase Analysis ready');
+    </script>
+    <style>
+        :root {
+            --green-deep: #14532d;
+            --green-mid: #166534;
+            --green-accent: #22c55e;
+            --green-light: #bbf7d0;
+            --green-pale: #f0fdf4;
+            --gold: #ca8a04;
+            --red: #dc2626;
+            --blue: #3b82f6;
+            --text-dark: #14532d;
+            --text-muted: #4b7a5e;
+            --shadow-sm: 0 2px 8px rgba(20,83,45,0.08);
+            --shadow-md: 0 8px 32px rgba(20,83,45,0.12);
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #f0fdf4;
+            color: var(--text-dark);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        .admin-header {
+            background: linear-gradient(135deg, #052e16 0%, #14532d 60%, #166534 100%);
+            padding: 20px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .admin-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+        }
+
+        .admin-brand h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 22px;
+            color: #d6ffb7;
+            line-height: 1.1;
+        }
+
+        .admin-brand p {
+            font-size: 11px;
+            color: rgba(255,255,255,0.6);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .back-btn {
+            padding: 9px 20px;
+            border-radius: 50px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+            border: 1px solid rgba(255,255,255,0.25);
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.25); }
+        .bep-btn {
+    padding: 9px 20px;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    border: 1px solid rgba(255,255,255,0.5);
+    background: rgba(255,255,255,0.9);
+    color: var(--green-deep);
+}
+.bep-btn:hover { background: white; }
+        /* ── Main ── */
+        .main {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+
+        /* ── Page Title ── */
+        .page-title {
+            margin-bottom: 32px;
+        }
+        .page-title h2 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 30px;
+            color: var(--green-deep);
+            margin-bottom: 6px;
+        }
+        .page-title p {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        /* ── Month Selector ── */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .controls label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .month-select {
+            padding: 10px 18px;
+            border: 2px solid rgba(34,197,94,0.2);
+            border-radius: 50px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: var(--text-dark);
+            background: white;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .month-select:focus { border-color: var(--green-accent); }
+
+        .view-toggle {
+            display: flex;
+            background: white;
+            border: 2px solid rgba(34,197,94,0.15);
+            border-radius: 50px;
+            overflow: hidden;
+        }
+        .toggle-btn {
+            padding: 8px 18px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .toggle-btn.active {
+            background: rgba(255,255,255,0.9);
+            color: var(--green-deep) !important;
+            border-radius: 50px;
+        }
+
+        /* ── Stats Row ── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .mini-stat {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px 18px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(34,197,94,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .mini-stat::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--accent-color, var(--green-accent));
+        }
+        .mini-stat .s-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .mini-stat .s-val {
+            font-family: 'DM Serif Display', serif;
+            font-size: 26px;
+            color: var(--green-deep);
+            line-height: 1;
+        }
+        .mini-stat .s-icon {
+            position: absolute;
+            right: 14px; top: 14px;
+            font-size: 22px;
+            opacity: 0.15;
+        }
+
+        /* ── Charts Grid ── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid rgba(34,197,94,0.1);
+        }
+
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-card h3 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 18px;
+            color: var(--green-deep);
+            margin-bottom: 4px;
+        }
+
+        .chart-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 22px;
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 280px;
+        }
+
+        .chart-wrap.tall {
+            height: 340px;
+        }
+
+        /* ── Product Table ── */
+        .product-table-card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            border: 1px solid rgba(34,197,94,0.1);
+            overflow: hidden;
+            margin-bottom: 28px;
+        }
+
+        .product-table-header {
+            padding: 22px 28px;
+            border-bottom: 1px solid rgba(34,197,94,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .product-table-header h3 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 18px;
+            color: var(--green-deep);
+        }
+
+        .month-badge {
+            background: var(--green-light);
+            color: var(--green-deep);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 50px;
+        }
+
+        .product-table { width: 100%; border-collapse: collapse; }
+
+        .product-table thead th {
+            background: var(--green-pale);
+            padding: 12px 20px;
+            text-align: left;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            border-bottom: 2px solid rgba(34,197,94,0.12);
+            white-space: nowrap;
+        }
+
+        .product-table tbody tr {
+            border-bottom: 1px solid rgba(34,197,94,0.07);
+            transition: background 0.15s;
+        }
+        .product-table tbody tr:hover { background: var(--green-pale); }
+        .product-table tbody tr:last-child { border-bottom: none; }
+
+        .product-table tbody td {
+            padding: 13px 20px;
+            font-size: 14px;
+            color: var(--text-dark);
+            vertical-align: middle;
+        }
+
+        .code-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: var(--green-pale);
+            color: var(--green-mid);
+            border: 1px solid rgba(34,197,94,0.2);
+        }
+
+        .rank-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .rank-1 { background: #fef9c3; color: #713f12; }
+        .rank-2 { background: #f1f5f9; color: #475569; }
+        .rank-3 { background: #fed7aa; color: #9a3412; }
+        .rank-other { background: var(--green-pale); color: var(--text-muted); }
+
+        .bar-cell { min-width: 120px; }
+        .mini-bar-bg {
+            background: rgba(34,197,94,0.1);
+            border-radius: 50px;
+            height: 7px;
+            overflow: hidden;
+        }
+        .mini-bar-fill {
+            height: 100%;
+            border-radius: 50px;
+            background: linear-gradient(90deg, var(--green-accent), var(--green-mid));
+            transition: width 0.6s ease;
+        }
+
+        .trend-up { color: #16a34a; font-weight: 700; font-size: 13px; }
+        .trend-down { color: var(--red); font-weight: 700; font-size: 13px; }
+        .trend-new { color: var(--blue); font-weight: 700; font-size: 13px; }
+        .trend-flat { color: var(--text-muted); font-weight: 700; font-size: 13px; }
+
+        .share-pct {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--green-pale), #d1fae5);
+    border: 2px solid rgba(34,197,94,0.25);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green-mid);
+}
+
+        /* ── No Data ── */
+        .no-data {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .no-data .nd-icon { font-size: 48px; margin-bottom: 16px; }
+        .no-data h3 { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--green-deep); margin-bottom: 8px; }
+        .no-data p { font-size: 14px; }
+
+        /* ── Category Labels ── */
+        .cat-label {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .cat-oh { background: #d1fae5; color: #065f46; }   /* Herbal — green */
+        .cat-of { background: #dbeafe; color: #1e40af; }   /* Food & Bev — blue */
+        .cat-os { background: #fee2e2; color: #991b1b; }   /* Spicy — red */
+        .cat-ad { background: #fef3c7; color: #92400e; }   /* Offers — gold */
+
+        /* ── Mobile ── */
+        @media (max-width: 700px) {
+            .admin-header { padding: 14px 16px; }
+            .main { padding: 20px 12px 60px; }
+            .charts-grid { grid-template-columns: 1fr; }
+            .chart-card.full-width { grid-column: 1; }
+            .page-title h2 { font-size: 22px; }
+            .controls { gap: 8px; }
+            .month-select, .view-toggle { width: 100%; }
+
+            /* Mobile product table → cards */
+            .product-table thead { display: none; }
+            .product-table, .product-table tbody, .product-table tbody tr, .product-table tbody td { display: block; width: 100%; }
+            .product-table tbody tr {
+                border: 1px solid rgba(34,197,94,0.12);
+                border-radius: 12px;
+                margin: 0 16px 12px;
+                width: calc(100% - 32px);
+                padding: 12px 14px;
+                box-shadow: var(--shadow-sm);
+            }
+            .product-table tbody tr:last-child { border-bottom: 1px solid rgba(34,197,94,0.12); }
+            .product-table tbody td {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 5px 0;
+                border-bottom: 1px solid rgba(34,197,94,0.06);
+                font-size: 13px;
+            }
+            .product-table tbody td:last-child { border-bottom: none; }
+            .product-table tbody td::before {
+                content: attr(data-label);
+                font-size: 10px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                color: var(--text-muted);
+                flex-shrink: 0;
+                margin-right: 8px;
+            }
+        }
+
+        /* ── Retail Revenue ── */
+        .retail-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 14px; margin-bottom: 24px; }
+        .retail-kpi { background: var(--green-pale); border-radius: 12px; padding: 16px 18px; border: 1px solid rgba(34,197,94,0.15); }
+        .retail-kpi .rk-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 5px; }
+        .retail-kpi .rk-val { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--green-deep); line-height: 1; }
+        .retail-kpi .rk-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+        .retail-kpi.net-card { background: linear-gradient(135deg, #052e16, #14532d); border-color: transparent; }
+        .retail-kpi.net-card .rk-label { color: #86efac; }
+        .retail-kpi.net-card .rk-val { color: white; }
+        .retail-kpi.net-card .rk-sub { color: rgba(255,255,255,0.55); }
+        .retail-shop-card { background: white; border-radius: 14px; border: 1px solid rgba(34,197,94,0.12); padding: 20px 22px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(20,83,45,0.07); }
+        .retail-shop-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+        .retail-shop-name { font-family: 'DM Serif Display', serif; font-size: 16px; color: var(--green-deep); }
+        .retail-shop-type-tag { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 50px; }
+        .tag-super { background: #dbeafe; color: #1e40af; }
+        .tag-pharmacy { background: #fce7f3; color: #9d174d; }
+        .tag-grocery { background: #d1fae5; color: #065f46; }
+        .retail-shop-net { font-family: 'DM Serif Display', serif; font-size: 20px; }
+        .retail-cost-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); padding: 4px 0; border-bottom: 1px solid rgba(34,197,94,0.06); }
+        .retail-cost-row:last-child { border-bottom: none; }
+        .retail-rank-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+        .retail-rank-table th { background: var(--green-pale); padding: 8px 12px; text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); border-bottom: 2px solid rgba(34,197,94,0.12); }
+        .retail-rank-table td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid rgba(34,197,94,0.07); vertical-align: middle; }
+        .retail-rank-table tr:last-child td { border-bottom: none; }
+        .retail-rank-table tr:hover td { background: var(--green-pale); }
+        .r-rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 800; }
+        .r-rank-1 { background: #fef9c3; color: #713f12; }
+        .r-rank-2 { background: #f1f5f9; color: #475569; }
+        .r-rank-3 { background: #fed7aa; color: #9a3412; }
+        .r-rank-o { background: var(--green-pale); color: var(--text-muted); }
+        .no-retail-msg { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+        .no-retail-msg .nr-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+
+        /* ── Outlet Orders ── */
+        .outlet-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 14px; margin-bottom: 24px; }
+        .outlet-kpi { background: #eff6ff; border-radius: 12px; padding: 16px 18px; border: 1px solid rgba(59,130,246,0.15); }
+        .outlet-kpi .ok-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #3b82f6; margin-bottom: 5px; }
+        .outlet-kpi .ok-val { font-family: 'DM Serif Display', serif; font-size: 22px; color: #1e3a5f; line-height: 1; }
+        .outlet-kpi .ok-sub { font-size: 11px; color: #3b82f6; margin-top: 3px; }
+        .outlet-kpi.ok-total { background: linear-gradient(135deg, #1e3a5f, #1e40af); border-color: transparent; }
+        .outlet-kpi.ok-total .ok-label { color: #93c5fd; }
+        .outlet-kpi.ok-total .ok-val { color: white; }
+        .outlet-kpi.ok-total .ok-sub { color: rgba(255,255,255,0.55); }
+        .outlet-order-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .outlet-order-table th { background: #eff6ff; padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #3b82f6; border-bottom: 2px solid rgba(59,130,246,0.12); white-space: nowrap; }
+        .outlet-order-table td { padding: 11px 14px; font-size: 13px; border-bottom: 1px solid rgba(59,130,246,0.07); vertical-align: middle; }
+        .outlet-order-table tr:last-child td { border-bottom: none; }
+        .outlet-order-table tr:hover td { background: #eff6ff; }
+        .outlet-oid { font-family: monospace; font-size: 12px; font-weight: 800; color: #1e40af; background: #dbeafe; padding: 3px 9px; border-radius: 50px; }
+        .outlet-status { display:inline-block; padding:3px 10px; border-radius:50px; font-size:10px; font-weight:700; }
+        .outlet-status-Confirmed { background:#d1fae5; color:#065f46; }
+        .outlet-status-Delivered { background:#dbeafe; color:#1e40af; }
+        .outlet-status-Pending { background:#fef3c7; color:#92400e; }
+        .outlet-status-Cancelled { background:#fee2e2; color:#991b1b; }
+    </style>
+</head>
+<body>
+
+<header class="admin-header">
+    <div class="admin-brand">
+        <div>
+            <h1>Orgo Lanka</h1>
+            <p>📊 Product Analysis</p>
+        </div>
+    </div>
+    <div class="view-toggle" style="border-color:rgba(255,255,255,0.3)">
+        <button class="toggle-btn active" id="btnQty" onclick="setView('qty')" style="color:rgba(255,255,255,0.7)">By Qty</button>
+        <button class="toggle-btn" id="btnRev" onclick="setView('rev')" style="color:rgba(255,255,255,0.7)">By Revenue</button>
+    </div>
+    <button class="bep-btn" onclick="window.open('orgo-lanka-pos-v4.html','_blank')">🖥️ POS</button>
+    <button class="bep-btn" onclick="window.location.href='analysis1.html'">BEP</button>
+    <button class="back-btn" onclick="window.location.href='admin.html'">← Back to Orders</button>
+</header>
+
+<main class="main">
+    <div class="page-title">
+        <h2>Product Sales Analysis</h2>
+        <p>Monthly breakdown of orders by product code — sourced from live order data.</p>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <label>Month:</label>
+        <select class="month-select" id="monthSelect" onchange="updateAll()">
+            <!-- Populated by JS -->
+        </select>
+    </div>
+
+    <!-- ── Total Revenue (Combined) Section ── -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;margin-top:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:22px">💎</span>
+            <div>
+                <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--green-deep);line-height:1.1">Total Revenue</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Combined across all channels — Online Orders · Retail · Outlet</div>
+            </div>
+        </div>
+        <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(202,138,4,0.5),transparent);border-radius:2px"></div>
+    </div>
+
+    <!-- Total Revenue KPI Stats -->
+    <div id="combinedStatsRow" class="stats-row" style="margin-bottom:32px">
+        <div class="mini-stat" style="--accent-color:var(--gold)"><div class="s-icon">💰</div><div class="s-label">Total Revenue</div><div class="s-val" style="font-size:18px" id="comb-total-rev">—</div></div>
+        <div class="mini-stat"><div class="s-icon">🛒</div><div class="s-label">Online Orders Rev</div><div class="s-val" style="font-size:18px" id="comb-online-rev">—</div></div>
+        <div class="mini-stat" style="--accent-color:#22c55e"><div class="s-icon">🏪</div><div class="s-label">Retail Net Rev</div><div class="s-val" style="font-size:18px" id="comb-retail-rev">—</div></div>
+        <div class="mini-stat" style="--accent-color:#3b82f6"><div class="s-icon">🏬</div><div class="s-label">Outlet Rev</div><div class="s-val" style="font-size:18px" id="comb-outlet-rev">—</div></div>
+        <div class="mini-stat" style="--accent-color:#a855f7"><div class="s-icon">📦</div><div class="s-label">Total Units Sold</div><div class="s-val" id="comb-total-units">—</div></div>
+    </div>
+
+    <!-- Combined Charts -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px">
+        <div class="chart-card">
+            <h3>Top Products</h3>
+            <div class="chart-subtitle">Combined units / revenue by product — all channels</div>
+            <div class="chart-wrap"><canvas id="combinedBarChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+            <h3>Category Split</h3>
+            <div class="chart-subtitle">OH / OF / AD / OS — all channels combined</div>
+            <div class="chart-wrap"><canvas id="combinedDoughnutChart"></canvas></div>
+        </div>
+    </div>
+    <div class="chart-card" style="margin-bottom:28px">
+        <h3>Monthly Trend — All Channels</h3>
+        <div class="chart-subtitle">Combined monthly revenue across Online Orders, Retail & Outlet</div>
+        <div class="chart-wrap tall"><canvas id="combinedLineChart"></canvas></div>
+    </div>
+
+    <!-- Combined Product Breakdown Table -->
+    <div class="product-table-card" style="margin-bottom:36px">
+        <div class="product-table-header">
+            <h3>📦 Product Breakdown — All Channels</h3>
+            <span class="month-badge" style="background:#fef9c3;color:#713f12" id="combinedTableBadge">All Channels</span>
+        </div>
+        <div id="combinedTableWrap"></div>
+    </div>
+
+    <!-- ── Online Orders Section ── -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;margin-top:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:22px">🛒</span>
+            <div>
+                <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--green-deep);line-height:1.1">Online Orders</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Direct orders from the website</div>
+            </div>
+        </div>
+        <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(34,197,94,0.3),transparent);border-radius:2px"></div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3>Top Products</h3>
+            <div class="chart-subtitle" id="barSubtitle">Units sold this month by product</div>
+            <div class="chart-wrap">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h3>Category Split</h3>
+            <div class="chart-subtitle">OH / OF / AD / OS</div>
+            <div class="chart-wrap">
+                <canvas id="doughnutChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card full-width">
+            <h3>Monthly Trend</h3>
+            <div class="chart-subtitle">All-time monthly orders — all products</div>
+            <div class="chart-wrap tall">
+                <canvas id="lineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Table -->
+    <div class="product-table-card">
+        <div class="product-table-header">
+            <h3>📦 Product Breakdown — Online Orders</h3>
+            <span class="month-badge" id="tableBadge">—</span>
+        </div>
+        <div id="tableWrap"></div>
+    </div>
+
+    <!-- ── Retail Channel Section ── -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;margin-top:36px">
+        <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:22px">🏪</span>
+            <div>
+                <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--green-deep);line-height:1.1">Retail Channel</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Revenue from retail shops & supermarkets</div>
+            </div>
+        </div>
+        <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(34,197,94,0.3),transparent);border-radius:2px"></div>
+    </div>
+
+    <!-- ── Retail Channel Revenue ── -->
+    <div class="product-table-card" id="retailRevenueSection" style="margin-top:0">
+        <div class="product-table-header">
+            <h3>🏪 Retail Channel Revenue</h3>
+            <span class="month-badge" style="background:#bbf7d0;color:#14532d" id="retailBadge">From POS Retail</span>
+        </div>
+        <div id="retailRevenueWrap" style="padding:20px 28px"></div>
+    </div>
+
+    <!-- ── Product Breakdown - Retail Shops ── -->
+    <div class="product-table-card" style="margin-top:24px">
+        <div class="product-table-header">
+            <h3>📦 Product Breakdown-Retail Shops</h3>
+            <span class="month-badge" id="retailTableBadge">All Shops</span>
+        </div>
+        <div id="retailTableWrap"></div>
+    </div>
+
+    <!-- ── Outlet Orders Section ── -->
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;margin-top:36px">
+        <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:22px">🏬</span>
+            <div>
+                <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--green-deep);line-height:1.1">Orgo Lanka Outlet</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Walk-in orders from the physical outlet</div>
+            </div>
+        </div>
+        <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(59,130,246,0.3),transparent);border-radius:2px"></div>
+    </div>
+
+    <!-- ── Orgo Lanka Outlet Orders ── -->
+    <div class="product-table-card" style="margin-top:0" id="outletSection">
+        <div class="product-table-header">
+            <h3>🏬 Orgo Lanka Outlet Orders</h3>
+            <span class="month-badge" style="background:#dbeafe;color:#1e40af" id="outletBadge">From POS</span>
+        </div>
+        <div id="outletWrap" style="padding:20px 28px"></div>
+    </div>
+</main>
+
+<script>
+// ── Product Master ──
+const PRODUCTS = [
+    { code: 'OH101', name: 'Vegan Centella Powder-100g',    cat: 'OH' },
+    { code: 'OH102', name: 'Vegan Beet Powder-100g',        cat: 'OH' },
+    { code: 'OH103', name: 'Vegan Moringa Powder-100g',     cat: 'OH' },
+    { code: 'OH104', name: 'Vegan Carrot Powder-100g',      cat: 'OH' },
+    { code: 'OH105', name: 'Strength Moringa-120 Capsules', cat: 'OH' },
+    { code: 'OF201', name: 'Vegan Cocoa Verde-100g',        cat: 'OF' },
+    { code: 'OF202', name: 'Ready To Cook Breadfruit-80g',  cat: 'OF' },
+    { code: 'OF203', name: 'Cergo Organic Baby Cereal-225g',cat: 'OF' },
+    { code: 'OS301', name: 'OMAMI Seasoning Powder-100g',   cat: 'OS' },
+    { code: 'AD-HB01', name: 'Special Herbal Bundle',       cat: 'AD' },
+    { code: 'AD-NA02', name: 'New Arrival Pack',            cat: 'AD' },
+    { code: 'AD-SC03', name: 'Bestseller Collection',       cat: 'AD' },
+    { code: 'AD-FD04', name: 'Limited Flash Deal Bundle',   cat: 'AD' },
+];
+
+const PRODUCT_MAP = {};
+PRODUCTS.forEach(p => { PRODUCT_MAP[p.code] = p; });
+
+// ── Chart Color Palette ──
+const PALETTE = [
+    '#22c55e','#166534','#86efac','#ca8a04','#3b82f6',
+    '#f97316','#a855f7','#ec4899','#14b8a6','#ef4444',
+    '#6366f1','#84cc16'
+];
+
+const CAT_COLORS = { OH: '#22c55e', OF: '#3b82f6', OS: '#ef4444', AD: '#ca8a04' };
+
+// ── State ──
+let currentView = 'qty';
+let barChartObj = null, doughnutObj = null, lineChartObj = null;
+
+// ── Data from Firestore ──
+let _cachedOrders = [];
+
+async function getOrders() {
+    let waited = 0;
+    while (!window._firebaseReady && waited < 5000) {
+        await new Promise(r => setTimeout(r, 100));
+        waited += 100;
+    }
+    try {
+        const q = window._fsQuery(
+            window._fsCollection(window._db, 'orders'),
+            window._fsOrderBy('orderDate', 'desc')
+        );
+        const snap = await window._fsGetDocs(q);
+        _cachedOrders = snap.docs.map(d => ({ _docId: d.id, ...d.data() }));
+        return _cachedOrders;
+    } catch (err) {
+        console.error('❌ Firestore fetch failed:', err);
+        return [];
+    }
+}
+
+function getAllMonths(orders) {
+    const set = new Set();
+    orders.forEach(o => {
+        const d = new Date(o.orderDate);
+        if (!isNaN(d)) set.add(d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'));
+    });
+    const arr = [...set].sort().reverse();
+    return arr;
+}
+
+function labelMonth(ym) {
+    const [y, m] = ym.split('-');
+    return new Date(+y, +m-1, 1).toLocaleDateString('en-LK', { month: 'long', year: 'numeric' });
+}
+
+const formatMonth = labelMonth; // alias used by retail filter
+
+function ordersForMonth(orders, ym) {
+    return orders.filter(o => {
+        const d = new Date(o.orderDate);
+        if (isNaN(d)) return false;
+        const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+        return key === ym;
+    });
+}
+
+// Returns { code: { qty, revenue } } for a set of orders
+function aggregateByCode(orders) {
+    const agg = {};
+    PRODUCTS.forEach(p => { agg[p.code] = { qty: 0, revenue: 0 }; });
+    orders.forEach(o => {
+        const itemCount = (o.items || []).length;
+        const deliveryPerItem = itemCount > 0 ? 300 / itemCount : 0;
+        (o.items || []).forEach(item => {
+            const code = item.code;
+            if (!agg[code]) agg[code] = { qty: 0, revenue: 0 };
+            agg[code].qty += (item.qty || 1);
+            agg[code].revenue += ((item.price || 0) * (item.qty || 1)) ;
+        });
+    });
+    return agg;
+}
+
+// ── Build Month Selector ──
+function buildMonthSelect(orders) {
+    const sel = document.getElementById('monthSelect');
+    const months = getAllMonths(orders);
+
+    if (!months.length) {
+        sel.innerHTML = '<option value="">No orders yet</option>';
+        return null;
+    }
+
+    // Add "All Time" option
+    sel.innerHTML = '<option value="all">All Time</option>' +
+        months.map(m => `<option value="${m}">${labelMonth(m)}</option>`).join('');
+    sel.value = months[0]; // default to latest month
+    return months[0];
+}
+
+// ── Stats Row ──
+function renderStats(orders, monthOrders) {
+    const totalOrders = monthOrders.length;
+    const totalQty = monthOrders.reduce((s, o) => s + (o.items||[]).reduce((ss, i) => ss + (i.qty||1), 0), 0);
+    const revenue = monthOrders.reduce((s, o) => s + (o.total || 0) - 300, 0);
+    const uniqueProducts = new Set(monthOrders.flatMap(o => (o.items||[]).map(i => i.code))).size;
+
+    document.getElementById('statsRow').innerHTML = `
+        <div class="mini-stat">
+            <div class="s-icon">📋</div>
+            <div class="s-label">Orders</div>
+            <div class="s-val">${totalOrders}</div>
+        </div>
+        <div class="mini-stat" style="--accent-color: var(--gold)">
+            <div class="s-icon">💰</div>
+            <div class="s-label">Revenue</div>
+            <div class="s-val" style="font-size:20px;">Rs. ${revenue.toLocaleString()}</div>
+        </div>
+        <div class="mini-stat" style="--accent-color: #3b82f6">
+            <div class="s-icon">📦</div>
+            <div class="s-label">Units Sold</div>
+            <div class="s-val">${totalQty}</div>
+        </div>
+        <div class="mini-stat" style="--accent-color: #a855f7">
+            <div class="s-icon">🛍️</div>
+            <div class="s-label">Products</div>
+            <div class="s-val">${uniqueProducts}</div>
+        </div>
+    `;
+}
+
+// ── Bar Chart ──
+function renderBarChart(agg) {
+    const sorted = Object.entries(agg)
+        .map(([code, d]) => ({ code, ...d, info: PRODUCT_MAP[code] || { name: code, cat: '?' } }))
+        .filter(x => currentView === 'qty' ? x.qty > 0 : x.revenue > 0)
+        .sort((a, b) => currentView === 'qty' ? b.qty - a.qty : b.revenue - a.revenue)
+        .slice(0, 8);
+
+    const labels = sorted.map(x => x.code);
+    const values = sorted.map(x => currentView === 'qty' ? x.qty : x.revenue);
+    const bgColors = sorted.map(x => CAT_COLORS[x.info.cat] || '#22c55e');
+
+    document.getElementById('barSubtitle').textContent =
+        currentView === 'qty' ? 'Units sold this period by product' : 'Revenue (Rs.) this period by product';
+
+    if (barChartObj) barChartObj.destroy();
+    barChartObj = new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: currentView === 'qty' ? 'Units Sold' : 'Revenue (Rs.)',
+                data: values,
+                backgroundColor: bgColors.map(c => c + 'cc'),
+                borderColor: bgColors,
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: ctx => {
+                            const code = ctx[0].label;
+                            return (PRODUCT_MAP[code]?.name || code);
+                        },
+                        label: ctx => currentView === 'qty'
+                            ? `${ctx.parsed.y} units`
+                            : `Rs. ${ctx.parsed.y.toLocaleString()}`
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                y: { grid: { color: 'rgba(34,197,94,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } }
+            }
+        }
+    });
+}
+
+// ── Doughnut Chart ──
+function renderDoughnut(agg) {
+    const cats = { OH: 0, OF: 0, OS: 0, AD: 0 };
+    Object.entries(agg).forEach(([code, d]) => {
+        const cat = PRODUCT_MAP[code]?.cat;
+        if (cat && cats[cat] !== undefined) cats[cat] += currentView === 'qty' ? d.qty : d.revenue;
+    });
+
+    const labels = Object.keys(cats).filter(k => cats[k] > 0);
+    const values = labels.map(k => cats[k]);
+    const bgColors = labels.map(k => CAT_COLORS[k]);
+
+    if (doughnutObj) doughnutObj.destroy();
+    doughnutObj = new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: values,
+                backgroundColor: bgColors.map(c => c + 'cc'),
+                borderColor: bgColors,
+                borderWidth: 2,
+                hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 }
+                },
+        tooltip: {
+    callbacks: {
+        label: ctx => {
+    const names = { OH: 'Herbal', OF: 'Food & Beverages', OS: 'Spicy', AD: 'Offers' };
+    const label = names[ctx.label] || ctx.label;
+    const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+    const pct = total > 0 ? Math.round((ctx.parsed / total) * 100) : 0;
+    return currentView === 'qty'
+        ? `${label}: ${ctx.parsed} units (${pct}%)`
+        : `${label}: Rs. ${ctx.parsed.toLocaleString()} (${pct}%)`;
+}
+    }
+}
+            }
+        }
+    });
+}
+
+// ── Line Chart (all time monthly) ──
+function renderLineChart(orders) {
+    const months = getAllMonths(orders).reverse(); // oldest first
+    if (!months.length) return;
+
+    // Build dataset per category
+    const datasets = ['OH','OF','OS','AD'].map((cat, i) => {
+        const catProducts = PRODUCTS.filter(p => p.cat === cat);
+        const data = months.map(ym => {
+            const mo = ordersForMonth(orders, ym);
+            return mo.reduce((s, o) => {
+                return s + (o.items||[]).filter(it => catProducts.some(p => p.code === it.code))
+                    .reduce((ss, it) => ss + (currentView === 'qty' ? (it.qty||1) : (it.price||0)*(it.qty||1)), 0);
+            }, 0);
+        });
+        return {
+            label: cat + ' Products',
+            data,
+            borderColor: CAT_COLORS[cat],
+            backgroundColor: CAT_COLORS[cat] + '22',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: false,
+            tension: 0.35,
+        };
+    });
+
+    if (lineChartObj) lineChartObj.destroy();
+    lineChartObj = new Chart(document.getElementById('lineChart'), {
+        type: 'line',
+        data: {
+            labels: months.map(labelMonth),
+            datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => currentView === 'qty'
+                            ? `${ctx.dataset.label}: ${ctx.parsed.y} units`
+                            : `${ctx.dataset.label}: Rs. ${ctx.parsed.y.toLocaleString()}`
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { color: 'rgba(34,197,94,0.06)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                y: { grid: { color: 'rgba(34,197,94,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } }
+            }
+        }
+    });
+}
+
+// ── Product Table ──
+function renderTable(agg, aggPrev, ym) {
+    const badge = document.getElementById('tableBadge');
+    badge.textContent = ym === 'all' ? 'All Time' : labelMonth(ym);
+
+    const rows = Object.entries(agg)
+        .map(([code, d]) => ({ code, ...d, info: PRODUCT_MAP[code] || { name: code, cat: '?' } }))
+        .filter(x => x.qty > 0 || x.revenue > 0)
+        .sort((a, b) => currentView === 'qty' ? b.qty - a.qty : b.revenue - a.revenue);
+
+    if (!rows.length) {
+        document.getElementById('tableWrap').innerHTML = `
+            <div class="no-data">
+                <div class="nd-icon">📭</div>
+                <h3>No Orders Found</h3>
+                <p>No product data for the selected period.</p>
+            </div>`;
+        return;
+    }
+
+    const maxVal = Math.max(...rows.map(x => currentView === 'qty' ? x.qty : x.revenue), 1);
+
+    const catClass = { OH: 'cat-oh', OF: 'cat-of', OS: 'cat-os', AD: 'cat-ad' };
+
+    const thtml = `
+        <table class="product-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Code</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Qty Sold</th>
+                    <th>Revenue</th>
+                    <th>Share</th>
+                    <th>Share %</th>
+                    <th>vs Prev</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rows.map((x, i) => {
+                    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
+                  const val = currentView === 'qty' ? x.qty : x.revenue;
+const pct = Math.round((val / maxVal) * 100);
+const totalVal = rows.reduce((s, r) => s + (currentView === 'qty' ? r.qty : r.revenue), 0);
+const sharePct = totalVal > 0 ? Math.round((val / totalVal) * 100) : 0;
+                    const prev = aggPrev ? (aggPrev[x.code] || { qty: 0, revenue: 0 }) : null;
+                    let trendHtml = '<span class="trend-flat">—</span>';
+                    if (prev) {
+                        const prevVal = currentView === 'qty' ? prev.qty : prev.revenue;
+                        if (prevVal === 0 && val > 0) trendHtml = '<span class="trend-new">✦ New</span>';
+                        else if (val > prevVal) trendHtml = `<span class="trend-up">▲ ${prevVal > 0 ? Math.round(((val-prevVal)/prevVal)*100)+'%' : ''}</span>`;
+                        else if (val < prevVal) trendHtml = `<span class="trend-down">▼ ${prevVal > 0 ? Math.round(((prevVal-val)/prevVal)*100)+'%' : ''}</span>`;
+                    }
+                    return `<tr>
+                        <td data-label="#"><span class="rank-num ${rankClass}">${i+1}</span></td>
+                        <td data-label="Code"><span class="code-badge">${x.code}</span></td>
+                        <td data-label="Product" style="font-weight:600;font-size:13px;">${x.info.name}</td>
+                        <td data-label="Category"><span class="cat-label ${catClass[x.info.cat] || 'cat-oh'}">${x.info.cat}</span></td>
+                        <td data-label="Qty" style="font-weight:700;">${x.qty}</td>
+                        <td data-label="Revenue" style="font-weight:700;color:var(--green-mid);">Rs. ${x.revenue.toLocaleString()}</td>
+                        <td data-label="Share" class="bar-cell">
+    <div class="mini-bar-bg">
+        <div class="mini-bar-fill" style="width:${pct}%"></div>
+    </div>
+</td>
+<td data-label="Share %">
+    <span class="share-pct">${sharePct}%</span>
+</td>
+<td data-label="vs Prev">${trendHtml}</td>
+                    </tr>`;
+                }).join('')}
+            </tbody>
+        </table>`;
+
+    document.getElementById('tableWrap').innerHTML = thtml;
+}
+
+// ── Main Update ──
+async function updateAll() {
+    const orders = _cachedOrders.length ? _cachedOrders : await getOrders();
+    const ym = document.getElementById('monthSelect').value;
+
+    const monthOrders = ym === 'all' ? orders : ordersForMonth(orders, ym);
+
+    // Previous month for trend
+    let prevOrders = null;
+    if (ym !== 'all') {
+        const months = getAllMonths(orders);
+        const idx = months.indexOf(ym);
+        if (idx < months.length - 1) prevOrders = ordersForMonth(orders, months[idx + 1]);
+    }
+
+    const agg = aggregateByCode(monthOrders);
+    const aggPrev = prevOrders ? aggregateByCode(prevOrders) : null;
+
+    renderStats(orders, monthOrders);
+    renderBarChart(agg);
+    renderDoughnut(agg);
+    renderLineChart(orders);
+    renderTable(agg, aggPrev, ym);
+
+    // Re-render retail sections with the new month filter (uses cached data if available)
+    if (_cachedRetailData) {
+        renderRetailWithMonth(_cachedRetailData);
+    }
+    // Re-render outlet orders with the new month filter
+    if (_cachedOutletData) {
+        renderOutletWithMonth(_cachedOutletData);
+    }
+    // Re-render combined section
+    renderCombinedSection();
+}
+
+async function setView(v) {
+    currentView = v;
+    document.getElementById('btnQty').classList.toggle('active', v === 'qty');
+    document.getElementById('btnRev').classList.toggle('active', v === 'rev');
+    await updateAll();
+    if (_cachedRetailData) renderRetailWithMonth(_cachedRetailData);
+    if (_cachedOutletData) renderOutletWithMonth(_cachedOutletData);
+    renderCombinedSection();
+}
+
+// ── Retail Data Cache ──
+let _cachedRetailData = null;
+
+// ── Retail Channel Revenue ──
+async function renderRetailRevenue() {
+    const wrap = document.getElementById('retailRevenueWrap');
+    wrap.innerHTML = '<div style="padding:20px;color:var(--text-muted)">⏳ Loading retail data from Firestore…</div>';
+    let data;
+    try {
+        let waited = 0;
+        while (!window._firebaseReady && waited < 6000) { await new Promise(r => setTimeout(r, 100)); waited += 100; }
+        // Read from orders/__retail_export__ — same collection that already has open rules
+        const exportDoc = await window._fsGetDoc(window._fsDoc(window._db, 'orders', 'retail-export'));
+        if (!exportDoc || !exportDoc.exists()) {
+            wrap.innerHTML = `<div class="no-retail-msg"><div class="nr-icon">🏪</div><p>No retail data yet. Open POS → Retail → save any shop data to sync here.</p></div>`;
+            document.getElementById('retailTableWrap').innerHTML = `<div class="no-data"><div class="nd-icon">📦</div><h3>No retail product data</h3><p>Add shop items in POS Retail to see the breakdown.</p></div>`;
+            return;
+        }
+        data = exportDoc.data();
+        _cachedRetailData = data; // cache for month re-renders
+    } catch(e) {
+        wrap.innerHTML = `<div style="padding:20px;color:#dc2626">❌ Failed to load: ${e.message}</div>`;
+        return;
+    }
+    renderRetailWithMonth(data);
+}
+
+function renderRetailWithMonth(data) {
+    const wrap = document.getElementById('retailRevenueWrap');
+    const ym = document.getElementById('monthSelect').value;
+
+    // Use monthlyData if available, otherwise fall back to all-time shops
+    let shops;
+    if (ym === 'all') {
+        shops = data.shops || [];
+    } else if (data.monthlyData && data.monthlyData[ym]) {
+        shops = data.monthlyData[ym];
+    } else {
+        shops = []; // no data for this month
+    }
+
+    // Update badge
+    const badge = document.getElementById('retailTableBadge');
+    if (badge) badge.textContent = ym === 'all' ? 'All Months' : formatMonth(ym);
+
+    if (!shops.length) {
+        const allShops = data.shops || [];
+        if (!allShops.length) {
+            wrap.innerHTML = `<div class="no-retail-msg"><div class="nr-icon">🏪</div><p>No shops added yet in the POS Retail section.</p></div>`;
+        } else {
+            wrap.innerHTML = `<div class="no-retail-msg"><div class="nr-icon">📅</div><p>No retail activity recorded for <strong>${ym === 'all' ? 'any month' : formatMonth(ym)}</strong>.<br>Dispatches need a date within this month to appear here.</p></div>`;
+        }
+        renderRetailProductTable([], ym, data);
+        return;
+    }
+
+    const totalGross = shops.reduce((s,sh) => s + sh.gross, 0);
+    const totalComm = shops.reduce((s,sh) => s + sh.commission, 0);
+    const totalTransport = shops.reduce((s,sh) => s + sh.transport, 0);
+    const totalNet = shops.reduce((s,sh) => s + sh.net, 0);
+    const updatedAt = data.updatedAt ? new Date(data.updatedAt).toLocaleString('en-LK') : '—';
+    const typeTag = t => ({ Supermarket:'tag-super', Pharmacy:'tag-pharmacy', Grocery:'tag-grocery' }[t]||'tag-grocery');
+    const typeLabel = t => ({ Supermarket:'🏬 Supermarket', Pharmacy:'💊 Pharmacy', Grocery:'🛒 Grocery' }[t]||t);
+
+    const shopCards = shops.map(sh => {
+        const netColor = sh.net >= 0 ? '#16a34a' : '#dc2626';
+        const rankedItems = [...(sh.items||[])].sort((a,b)=>b.revenue-a.revenue);
+        const maxRev = rankedItems.length ? rankedItems[0].revenue : 1;
+        const rankRows = rankedItems.map((item, i) => {
+            const rClass = i===0?'r-rank-1':i===1?'r-rank-2':i===2?'r-rank-3':'r-rank-o';
+            const barW = maxRev > 0 ? Math.round(item.revenue/maxRev*100) : 0;
+            return `<tr>
+                <td><span class="r-rank-badge ${rClass}">${i+1}</span></td>
+                <td><span style="font-size:11px;background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:50px;font-weight:700">${item.code}</span></td>
+                <td style="font-weight:600">${item.name}</td>
+                <td style="font-weight:700;color:#166534">Rs. ${item.revenue.toLocaleString()}</td>
+                <td style="color:#16a34a;font-weight:600">${item.sold} sold</td>
+                <td style="min-width:80px"><div style="background:rgba(34,197,94,0.1);border-radius:50px;height:7px;overflow:hidden"><div style="height:100%;border-radius:50px;background:linear-gradient(90deg,#22c55e,#166534);width:${barW}%"></div></div></td>
+            </tr>`;
+        }).join('');
+
+        return `<div class="retail-shop-card">
+            <div class="retail-shop-card-header">
+                <div>
+                    <div class="retail-shop-name">${sh.name}</div>
+                    <div style="margin-top:4px;display:flex;align-items:center;gap:8px">
+                        <span class="retail-shop-type-tag ${typeTag(sh.type)}">${typeLabel(sh.type)}</span>
+                        ${sh.area ? `<span style="font-size:11px;color:var(--text-muted)">📍 ${sh.area}</span>` : ''}
+                    </div>
+                </div>
+                <div style="text-align:right">
+                    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px">Net Revenue</div>
+                    <div class="retail-shop-net" style="color:${netColor}">Rs. ${Math.abs(sh.net).toLocaleString()}${sh.net<0?' <span style="font-size:13px">(loss)</span>':''}</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;background:var(--green-pale);border-radius:10px">
+                <div class="retail-cost-row" style="flex:1;min-width:160px;border:none;flex-direction:column;gap:2px">
+                    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Gross Revenue</div>
+                    <div style="font-family:'DM Serif Display',serif;font-size:18px;color:var(--green-deep)">Rs. ${sh.gross.toLocaleString()}</div>
+                </div>
+                <div style="flex:1;min-width:140px;flex-direction:column;gap:2px;display:flex">
+                    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Commission</div>
+                    <div style="font-size:16px;font-weight:700;color:#f97316">− Rs. ${sh.commission.toLocaleString()}</div>
+                </div>
+                <div style="flex:1;min-width:140px;flex-direction:column;gap:2px;display:flex">
+                    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)">Transport</div>
+                    <div style="font-size:16px;font-weight:700;color:#3b82f6">− Rs. ${sh.transport.toLocaleString()}</div>
+                </div>
+            </div>
+            ${rankedItems.length ? `
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px">🏆 Product Ranking by Revenue</div>
+            <table class="retail-rank-table">
+                <thead><tr><th>#</th><th>Code</th><th>Product</th><th>Revenue</th><th>Units</th><th>Share</th></tr></thead>
+                <tbody>${rankRows}</tbody>
+            </table>` : ''}
+        </div>`;
+    }).join('');
+
+    const totalUnitsSold = shops.reduce((s,sh) => s + (sh.items||[]).reduce((ss,i) => ss + (i.sold||0), 0), 0);
+
+    wrap.innerHTML = `
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:16px">Last synced from POS: <strong>${updatedAt}</strong> · <a href="#" onclick="renderRetailRevenue();return false" style="color:var(--green-mid)">Refresh</a></div>
+        <div class="retail-kpi-grid">
+            <div class="retail-kpi"><div class="rk-label">Total Gross</div><div class="rk-val">Rs. ${totalGross.toLocaleString()}</div><div class="rk-sub">across ${shops.length} shop${shops.length!==1?'s':''}</div></div>
+            <div class="retail-kpi"><div class="rk-label">Units Sold</div><div class="rk-val" style="color:#166534">${totalUnitsSold.toLocaleString()}</div><div class="rk-sub">all products</div></div>
+            <div class="retail-kpi"><div class="rk-label">Commission</div><div class="rk-val" style="color:#f97316">Rs. ${totalComm.toLocaleString()}</div><div class="rk-sub">all shops</div></div>
+            <div class="retail-kpi"><div class="rk-label">Transport</div><div class="rk-val" style="color:#3b82f6">Rs. ${totalTransport.toLocaleString()}</div><div class="rk-sub">all shops</div></div>
+            <div class="retail-kpi net-card"><div class="rk-label">Total Net Revenue</div><div class="rk-val">Rs. ${totalNet.toLocaleString()}</div><div class="rk-sub">after all deductions</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px">
+            <div class="chart-card">
+                <h3>Top Products</h3>
+                <div class="chart-subtitle">Units sold by product — retail</div>
+                <div class="chart-wrap"><canvas id="retailBarChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Category Split</h3>
+                <div class="chart-subtitle">OH / OF / AD / OS — retail</div>
+                <div class="chart-wrap"><canvas id="retailDoughnutChart"></canvas></div>
+            </div>
+        </div>
+        <div class="chart-card" style="margin-bottom:28px">
+            <h3>Monthly Trend — Retail Shops</h3>
+            <div class="chart-subtitle">All-time monthly revenue by shop</div>
+            <div class="chart-wrap tall"><canvas id="retailLineChart"></canvas></div>
+        </div>
+        ${shopCards}`;
+
+    renderRetailCharts(shops, data);
+    // Render the product breakdown table for retail (month-filtered)
+    renderRetailProductTable(shops, ym, data, totalNet);
+}
+
+// ── Retail Charts ──
+let retailBarObj = null, retailDoughnutObj = null, retailLineObj = null;
+
+function renderRetailCharts(shops, data) {
+    // Aggregate items across all shops
+    const agg = {};
+    shops.forEach(sh => {
+        (sh.items || []).forEach(item => {
+            if (!agg[item.code]) agg[item.code] = { qty: 0, revenue: 0, info: PRODUCT_MAP[item.code] || { name: item.name, cat: '?' } };
+            agg[item.code].qty += item.sold || 0;
+            agg[item.code].revenue += item.revenue || 0;
+        });
+    });
+
+    // ── Bar Chart ──
+    const sorted = Object.entries(agg)
+        .map(([code, d]) => ({ code, ...d }))
+        .filter(x => currentView === 'qty' ? x.qty > 0 : x.revenue > 0)
+        .sort((a, b) => currentView === 'qty' ? b.qty - a.qty : b.revenue - a.revenue)
+        .slice(0, 8);
+
+    const barColors = sorted.map(x => CAT_COLORS[x.info.cat] || '#22c55e');
+
+    if (retailBarObj) retailBarObj.destroy();
+    retailBarObj = new Chart(document.getElementById('retailBarChart'), {
+        type: 'bar',
+        data: {
+            labels: sorted.map(x => x.code),
+            datasets: [{
+                label: currentView === 'qty' ? 'Units Sold' : 'Revenue (Rs.)',
+                data: sorted.map(x => currentView === 'qty' ? x.qty : x.revenue),
+                backgroundColor: barColors.map(c => c + 'cc'),
+                borderColor: barColors,
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: ctx => PRODUCT_MAP[ctx[0].label]?.name || ctx[0].label,
+                        label: ctx => currentView === 'qty' ? `${ctx.parsed.y} units` : `Rs. ${ctx.parsed.y.toLocaleString()}`
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                y: { grid: { color: 'rgba(34,197,94,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } }
+            }
+        }
+    });
+
+    // ── Doughnut Chart ──
+    const cats = { OH: 0, OF: 0, OS: 0, AD: 0 };
+    Object.entries(agg).forEach(([code, d]) => {
+        const cat = d.info.cat;
+        if (cat && cats[cat] !== undefined) cats[cat] += currentView === 'qty' ? d.qty : d.revenue;
+    });
+    const dLabels = Object.keys(cats).filter(k => cats[k] > 0);
+    const dColors = dLabels.map(k => CAT_COLORS[k]);
+
+    if (retailDoughnutObj) retailDoughnutObj.destroy();
+    retailDoughnutObj = new Chart(document.getElementById('retailDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: dLabels,
+            datasets: [{
+                data: dLabels.map(k => cats[k]),
+                backgroundColor: dColors.map(c => c + 'cc'),
+                borderColor: dColors,
+                borderWidth: 2,
+                hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 } },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => {
+                            const names = { OH: 'Herbal', OF: 'Food & Beverages', OS: 'Spicy', AD: 'Offers' };
+                            const total = ctx.chart.data.datasets[0].data.reduce((a,b) => a+b, 0);
+                            const pct = total > 0 ? Math.round(ctx.parsed / total * 100) : 0;
+                            return currentView === 'qty'
+                                ? `${names[ctx.label]||ctx.label}: ${ctx.parsed} units (${pct}%)`
+                                : `${names[ctx.label]||ctx.label}: Rs. ${ctx.parsed.toLocaleString()} (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ── Retail Monthly Trend Line Chart ──
+    const monthlyData = (data && data.monthlyData) ? data.monthlyData : {};
+    const allMonths = Object.keys(monthlyData).sort(); // oldest → newest
+
+    if (allMonths.length > 0) {
+        const lineDatasets = ['OH','OF','OS','AD'].map(cat => {
+            const catProducts = PRODUCTS.filter(p => p.cat === cat);
+            const monthlyRevenue = allMonths.map(ym => {
+                const shopsThisMonth = monthlyData[ym] || [];
+                return shopsThisMonth.reduce((s, sh) => {
+                    return s + (sh.items||[])
+                        .filter(item => catProducts.some(p => p.code === item.code))
+                        .reduce((ss, item) => ss + (item.revenue || 0), 0);
+                }, 0);
+            });
+            return {
+                label: cat + ' Products',
+                data: monthlyRevenue,
+                borderColor: CAT_COLORS[cat],
+                backgroundColor: CAT_COLORS[cat] + '22',
+                borderWidth: 2.5,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                fill: false,
+                tension: 0.35,
+            };
+        });
+
+        if (retailLineObj) retailLineObj.destroy();
+        retailLineObj = new Chart(document.getElementById('retailLineChart'), {
+            type: 'line',
+            data: {
+                labels: allMonths.map(labelMonth),
+                datasets: lineDatasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.dataset.label}: Rs. ${ctx.parsed.y.toLocaleString()}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(34,197,94,0.06)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                    y: { grid: { color: 'rgba(34,197,94,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e', callback: v => 'Rs. ' + v.toLocaleString() } }
+                }
+            }
+        });
+    } else {
+        // No monthly data — show placeholder
+        if (retailLineObj) { retailLineObj.destroy(); retailLineObj = null; }
+        const canvas = document.getElementById('retailLineChart');
+        if (canvas) {
+            const ctx2 = canvas.getContext('2d');
+            ctx2.clearRect(0, 0, canvas.width, canvas.height);
+            ctx2.fillStyle = '#4b7a5e';
+            ctx2.font = '14px DM Sans';
+            ctx2.textAlign = 'center';
+            ctx2.fillText('No monthly history yet — export more months from POS', canvas.width/2, canvas.height/2);
+        }
+    }
+}
+
+// ── Retail Product Breakdown Table ──
+function renderRetailProductTable(shops, ym, data, totalNet) {
+    const wrap = document.getElementById('retailTableWrap');
+    if (!shops || !shops.length) {
+        wrap.innerHTML = `<div class="no-data"><div class="nd-icon">📦</div><h3>No retail product data</h3><p>Add shop items in POS Retail to see the breakdown.</p></div>`;
+        return;
+    }
+
+    // Aggregate current month items across all shops
+    const agg = {};
+    shops.forEach(sh => {
+        (sh.items || []).forEach(item => {
+            if (!agg[item.code]) agg[item.code] = { code: item.code, name: item.name, qty: 0, revenue: 0 };
+            agg[item.code].qty += (item.sold || 0);
+            agg[item.code].revenue += (item.revenue || 0);
+        });
+    });
+
+    // Build previous month aggregation for vs Prev
+    let aggPrev = null;
+    if (ym !== 'all' && data && data.monthlyData) {
+        const months = Object.keys(data.monthlyData).sort().reverse(); // newest first
+        const idx = months.indexOf(ym);
+        const prevYm = idx >= 0 && idx < months.length - 1 ? months[idx + 1] : null;
+        if (prevYm) {
+            aggPrev = {};
+            (data.monthlyData[prevYm] || []).forEach(sh => {
+                (sh.items || []).forEach(item => {
+                    if (!aggPrev[item.code]) aggPrev[item.code] = { qty: 0, revenue: 0 };
+                    aggPrev[item.code].qty += (item.sold || 0);
+                    aggPrev[item.code].revenue += (item.revenue || 0);
+                });
+            });
+        }
+    }
+
+    const rows = Object.values(agg).sort((a, b) => b.revenue - a.revenue);
+    if (!rows.length) {
+        wrap.innerHTML = `<div class="no-data"><div class="nd-icon">📦</div><h3>No items found</h3><p>No product items in retail shop data.</p></div>`;
+        return;
+    }
+
+    const totalRevenue = rows.reduce((s, r) => s + r.revenue, 0);
+    const shareDenominator = (totalNet && totalNet > 0) ? totalNet : totalRevenue; // use Net Revenue as base
+    const maxRevenue = rows[0].revenue || 1;
+    const catClass = { OH: 'cat-oh', OF: 'cat-of', OS: 'cat-os', AD: 'cat-ad' };
+
+    const tableRows = rows.map((x, i) => {
+        const info = PRODUCT_MAP[x.code] || { name: x.name || x.code, cat: '—' };
+        const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
+        const pct = maxRevenue > 0 ? Math.round(x.revenue / maxRevenue * 100) : 0;
+        const sharePct = shareDenominator > 0 ? (x.revenue / shareDenominator * 100).toFixed(1) : '0.0';
+
+        // vs Prev trend
+        let trendHtml = '<span class="trend-flat">—</span>';
+        if (aggPrev) {
+            const prev = aggPrev[x.code] || { qty: 0, revenue: 0 };
+            const val = x.revenue, prevVal = prev.revenue;
+            if (prevVal === 0 && val > 0) trendHtml = '<span class="trend-new">✦ New</span>';
+            else if (val > prevVal) trendHtml = `<span class="trend-up">▲ ${prevVal > 0 ? Math.round(((val-prevVal)/prevVal)*100)+'%' : ''}</span>`;
+            else if (val < prevVal) trendHtml = `<span class="trend-down">▼ ${prevVal > 0 ? Math.round(((prevVal-val)/prevVal)*100)+'%' : ''}</span>`;
+            else trendHtml = '<span class="trend-flat">—</span>';
+        }
+
+        return `<tr>
+            <td data-label="#"><span class="rank-num ${rankClass}">${i + 1}</span></td>
+            <td data-label="Code"><span class="code-badge">${x.code}</span></td>
+            <td data-label="Product" style="font-weight:600;font-size:13px;">${info.name}</td>
+            <td data-label="Category"><span class="cat-label ${catClass[info.cat] || 'cat-oh'}">${info.cat}</span></td>
+            <td data-label="Qty" style="font-weight:700;">${x.qty}</td>
+            <td data-label="Revenue" style="font-weight:700;color:var(--green-mid);">Rs. ${x.revenue.toLocaleString()}</td>
+            <td data-label="Share" class="bar-cell">
+                <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${pct}%"></div></div>
+            </td>
+            <td data-label="Share %"><span class="share-pct">${sharePct}%</span></td>
+            <td data-label="vs Prev">${trendHtml}</td>
+        </tr>`;
+    }).join('');
+
+    wrap.innerHTML = `
+        <table class="product-table">
+            <thead>
+                <tr>
+                    <th>#</th><th>Code</th><th>Product</th><th>Category</th>
+                    <th>Qty Sold</th><th>Revenue</th><th>Bar</th><th>% of Net</th><th>vs Prev</th>
+                </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+        </table>`;
+}
+
+// ── Outlet Orders ──
+let _cachedOutletData = null;
+
+async function loadOutletData() {
+    try {
+        let waited = 0;
+        while (!window._firebaseReady && waited < 6000) { await new Promise(r => setTimeout(r, 100)); waited += 100; }
+        const snap = await window._fsGetDoc(window._fsDoc(window._db, 'orders', 'outlet-export'));
+        if (!snap || !snap.exists()) return null;
+        _cachedOutletData = snap.data();
+        return _cachedOutletData;
+    } catch(e) {
+        console.warn('Outlet load failed:', e);
+        return null;
+    }
+}
+
+function renderOutletWithMonth(data) {
+    const wrap = document.getElementById('outletWrap');
+    const ym = document.getElementById('monthSelect').value;
+    const badge = document.getElementById('outletBadge');
+
+    if (!data || !data.monthlyData) {
+        wrap.innerHTML = `<div class="no-retail-msg"><div class="nr-icon">🏬</div><p>No outlet data yet.<br>Open POS → click <strong>Export to Profit Analysis</strong> to sync orders here.</p></div>`;
+        if (badge) badge.textContent = 'From POS';
+        return;
+    }
+
+    const monthlyData = data.monthlyData;
+    let monthEntry;
+
+    if (ym === 'all') {
+        // Merge all months
+        const allOrders = [], allProds = {};
+        let totalRevenue = 0, totalOrders = 0, totalUnits = 0;
+        Object.values(monthlyData).forEach(m => {
+            totalRevenue += m.totalRevenue || 0;
+            totalOrders += m.totalOrders || 0;
+            totalUnits += m.totalUnits || 0;
+            (m.orders || []).forEach(o => allOrders.push(o));
+            (m.products || []).forEach(p => {
+                if (!allProds[p.code]) allProds[p.code] = { code: p.code, name: p.name, qty: 0, revenue: 0 };
+                allProds[p.code].qty += p.qty;
+                allProds[p.code].revenue += p.revenue;
+            });
+        });
+        allOrders.sort((a,b) => new Date(b.date) - new Date(a.date));
+        monthEntry = { orders: allOrders, products: Object.values(allProds).sort((a,b)=>b.revenue-a.revenue), totalRevenue, totalOrders, totalUnits };
+        if (badge) badge.textContent = 'All Months';
+    } else {
+        monthEntry = monthlyData[ym];
+        if (badge) badge.textContent = formatMonth(ym);
+    }
+
+    if (!monthEntry || !monthEntry.totalOrders) {
+        const hasAny = Object.keys(monthlyData).length > 0;
+        wrap.innerHTML = `<div class="no-retail-msg"><div class="nr-icon">📅</div><p>${hasAny ? `No outlet orders for <strong>${ym === 'all' ? 'any month' : formatMonth(ym)}</strong>.` : 'No outlet orders yet.'}<br>Orders placed via POS will appear here after export.</p></div>`;
+        return;
+    }
+
+    const updatedAt = data.updatedAt ? new Date(data.updatedAt).toLocaleString('en-LK') : '—';
+    const { orders, products, totalRevenue, totalOrders, totalUnits } = monthEntry;
+    const avgOrder = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
+
+    // Build prev month product map for vs Prev
+    let prevProdMap = null;
+    if (ym !== 'all') {
+        const [y, m] = ym.split('-').map(Number);
+        const prevDate = new Date(y, m - 2, 1);
+        const prevKey = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+        const prevEntry = monthlyData[prevKey];
+        if (prevEntry && prevEntry.products) {
+            prevProdMap = {};
+            prevEntry.products.forEach(p => { prevProdMap[p.code] = p; });
+        }
+    }
+
+    // Product breakdown table rows
+    const maxRev = products.length ? products[0].revenue : 1;
+    const catClass = { OH: 'cat-oh', OF: 'cat-of', OS: 'cat-os', AD: 'cat-ad' };
+    const prodRows = products.map((p, i) => {
+        const info = PRODUCT_MAP[p.code] || { name: p.name, cat: '—' };
+        const rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-other';
+        const barW = Math.round(p.revenue / maxRev * 100);
+        const sharePct = totalRevenue > 0 ? (p.revenue / totalRevenue * 100).toFixed(1) : '0.0';
+
+        let trendHtml = '<span class="trend-flat">—</span>';
+        if (prevProdMap) {
+            const prev = prevProdMap[p.code] || { revenue: 0 };
+            if (prev.revenue === 0 && p.revenue > 0) trendHtml = '<span class="trend-new">✦ New</span>';
+            else if (p.revenue > prev.revenue) trendHtml = `<span class="trend-up">▲ ${prev.revenue > 0 ? Math.round(((p.revenue - prev.revenue) / prev.revenue) * 100) + '%' : ''}</span>`;
+            else if (p.revenue < prev.revenue) trendHtml = `<span class="trend-down">▼ ${prev.revenue > 0 ? Math.round(((prev.revenue - p.revenue) / prev.revenue) * 100) + '%' : ''}</span>`;
+        }
+
+        return `<tr>
+            <td><span class="rank-num ${rankClass}">${i+1}</span></td>
+            <td><span class="outlet-oid">${p.code}</span></td>
+            <td style="font-weight:600">${info.name}</td>
+            <td><span class="cat-label ${catClass[info.cat]||'cat-oh'}">${info.cat}</span></td>
+            <td style="font-weight:700">${p.qty}</td>
+            <td style="font-weight:700;color:#1e40af">Rs. ${p.revenue.toLocaleString()}</td>
+            <td class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${barW}%;background:linear-gradient(90deg,#3b82f6,#1e40af)"></div></div></td>
+            <td><span class="share-pct" style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border-color:rgba(59,130,246,0.25);color:#1e40af">${sharePct}%</span></td>
+            <td>${trendHtml}</td>
+        </tr>`;
+    }).join('');
+
+
+
+    wrap.innerHTML = `
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:16px">Last synced from POS: <strong>${updatedAt}</strong> · <a href="#" onclick="(async()=>{const d=await loadOutletData();if(d)renderOutletWithMonth(d)})();return false" style="color:#3b82f6">Refresh</a></div>
+        <div class="outlet-kpi-grid">
+            <div class="outlet-kpi"><div class="ok-label">Orders</div><div class="ok-val">${totalOrders}</div><div class="ok-sub">outlet sales</div></div>
+            <div class="outlet-kpi"><div class="ok-label">Units Sold</div><div class="ok-val">${totalUnits}</div><div class="ok-sub">all products</div></div>
+            <div class="outlet-kpi"><div class="ok-label">Avg Order</div><div class="ok-val">Rs. ${avgOrder.toLocaleString()}</div><div class="ok-sub">per transaction</div></div>
+            <div class="outlet-kpi ok-total"><div class="ok-label">Total Revenue</div><div class="ok-val">Rs. ${totalRevenue.toLocaleString()}</div><div class="ok-sub">gross sales</div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px">
+            <div class="chart-card">
+                <h3>Top Products</h3>
+                <div class="chart-subtitle">Units sold by product — outlet</div>
+                <div class="chart-wrap"><canvas id="outletBarChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Category Split</h3>
+                <div class="chart-subtitle">OH / OF / AD / OS — outlet</div>
+                <div class="chart-wrap"><canvas id="outletDoughnutChart"></canvas></div>
+            </div>
+        </div>
+        <div class="chart-card" style="margin-bottom:28px">
+            <h3>Monthly Trend — Outlet</h3>
+            <div class="chart-subtitle">All-time monthly revenue by category</div>
+            <div class="chart-wrap tall"><canvas id="outletLineChart"></canvas></div>
+        </div>
+
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#3b82f6;margin-bottom:10px">📦 Product Breakdown</div>
+        <table class="outlet-order-table" style="margin-bottom:28px">
+            <thead><tr><th>#</th><th>Code</th><th>Product</th><th>Category</th><th>Qty</th><th>Revenue</th><th>Bar</th><th>Share %</th><th>vs Prev</th></tr></thead>
+            <tbody>${prodRows}</tbody>
+        </table>
+        `;
+
+    renderOutletCharts(products, data);
+}
+
+// ── Outlet Charts ──
+let outletBarObj = null, outletDoughnutObj = null, outletLineObj = null;
+
+function renderOutletCharts(products, data) {
+    // Aggregate by code
+    const agg = {};
+    products.forEach(p => {
+        const info = PRODUCT_MAP[p.code] || { name: p.name, cat: '?' };
+        if (!agg[p.code]) agg[p.code] = { qty: 0, revenue: 0, info };
+        agg[p.code].qty += p.qty;
+        agg[p.code].revenue += p.revenue;
+    });
+
+    // ── Bar Chart ──
+    const sorted = Object.entries(agg)
+        .map(([code, d]) => ({ code, ...d }))
+        .filter(x => currentView === 'qty' ? x.qty > 0 : x.revenue > 0)
+        .sort((a, b) => currentView === 'qty' ? b.qty - a.qty : b.revenue - a.revenue)
+        .slice(0, 8);
+
+    const barColors = sorted.map(x => CAT_COLORS[x.info.cat] || '#3b82f6');
+
+    if (outletBarObj) outletBarObj.destroy();
+    outletBarObj = new Chart(document.getElementById('outletBarChart'), {
+        type: 'bar',
+        data: {
+            labels: sorted.map(x => x.code),
+            datasets: [{
+                label: currentView === 'qty' ? 'Units Sold' : 'Revenue (Rs.)',
+                data: sorted.map(x => currentView === 'qty' ? x.qty : x.revenue),
+                backgroundColor: barColors.map(c => c + 'cc'),
+                borderColor: barColors,
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: ctx => PRODUCT_MAP[ctx[0].label]?.name || ctx[0].label,
+                        label: ctx => currentView === 'qty' ? `${ctx.parsed.y} units` : `Rs. ${ctx.parsed.y.toLocaleString()}`
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                y: { grid: { color: 'rgba(59,130,246,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } }
+            }
+        }
+    });
+
+    // ── Doughnut Chart ──
+    const cats = { OH: 0, OF: 0, OS: 0, AD: 0 };
+    Object.entries(agg).forEach(([code, d]) => {
+        const cat = d.info.cat;
+        if (cat && cats[cat] !== undefined) cats[cat] += currentView === 'qty' ? d.qty : d.revenue;
+    });
+    const dLabels = Object.keys(cats).filter(k => cats[k] > 0);
+    const dColors = dLabels.map(k => CAT_COLORS[k]);
+
+    if (outletDoughnutObj) outletDoughnutObj.destroy();
+    outletDoughnutObj = new Chart(document.getElementById('outletDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: dLabels,
+            datasets: [{
+                data: dLabels.map(k => cats[k]),
+                backgroundColor: dColors.map(c => c + 'cc'),
+                borderColor: dColors,
+                borderWidth: 2,
+                hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 } },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => {
+                            const names = { OH: 'Herbal', OF: 'Food & Beverages', OS: 'Spicy', AD: 'Offers' };
+                            const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            const pct = total > 0 ? Math.round(ctx.parsed / total * 100) : 0;
+                            return currentView === 'qty'
+                                ? `${names[ctx.label]||ctx.label}: ${ctx.parsed} units (${pct}%)`
+                                : `${names[ctx.label]||ctx.label}: Rs. ${ctx.parsed.toLocaleString()} (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ── Monthly Trend Line Chart ──
+    const monthlyData = (data && data.monthlyData) ? data.monthlyData : {};
+    const allMonths = Object.keys(monthlyData).sort();
+
+    if (allMonths.length > 0) {
+        const lineDatasets = ['OH','OF','OS','AD'].map(cat => {
+            const catProducts = PRODUCTS.filter(p => p.cat === cat);
+            const monthlyRevenue = allMonths.map(ym => {
+                const entry = monthlyData[ym];
+                if (!entry || !entry.products) return 0;
+                return entry.products
+                    .filter(p => catProducts.some(cp => cp.code === p.code))
+                    .reduce((s, p) => s + (p.revenue || 0), 0);
+            });
+            return {
+                label: cat + ' Products',
+                data: monthlyRevenue,
+                borderColor: CAT_COLORS[cat],
+                backgroundColor: CAT_COLORS[cat] + '22',
+                borderWidth: 2.5,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                fill: false,
+                tension: 0.35,
+            };
+        });
+
+        if (outletLineObj) outletLineObj.destroy();
+        outletLineObj = new Chart(document.getElementById('outletLineChart'), {
+            type: 'line',
+            data: {
+                labels: allMonths.map(labelMonth),
+                datasets: lineDatasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.dataset.label}: Rs. ${ctx.parsed.y.toLocaleString()}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(59,130,246,0.06)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                    y: { grid: { color: 'rgba(59,130,246,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e', callback: v => 'Rs. ' + v.toLocaleString() } }
+                }
+            }
+        });
+    }
+}
+
+// ══════════════════════════════════════════════════════
+// ── Combined / Total Revenue Section ──
+// ══════════════════════════════════════════════════════
+let combinedBarObj = null, combinedDoughnutObj = null, combinedLineObj = null;
+
+function renderCombinedSection() {
+    const ym = document.getElementById('monthSelect').value;
+
+    // ── 1. Online Orders aggregation ──
+    const orders = _cachedOrders;
+    const monthOrders = ym === 'all' ? orders : ordersForMonth(orders, ym);
+    const onlineAgg = aggregateByCode(monthOrders);
+    const onlineRevenue = monthOrders.reduce((s, o) => s + (o.total || 0) - 300, 0);
+    const onlineUnits = monthOrders.reduce((s, o) => s + (o.items||[]).reduce((ss, i) => ss + (i.qty||1), 0), 0);
+
+    // ── 2. Retail aggregation ──
+    const retailData = _cachedRetailData;
+    let retailShops = [];
+    if (retailData) {
+        if (ym === 'all') retailShops = retailData.shops || [];
+        else if (retailData.monthlyData && retailData.monthlyData[ym]) retailShops = retailData.monthlyData[ym];
+    }
+    const retailNet = retailShops.reduce((s, sh) => s + (sh.net || 0), 0);
+    const retailUnits = retailShops.reduce((s, sh) => s + (sh.items||[]).reduce((ss, i) => ss + (i.sold||0), 0), 0);
+    // Build retail product agg
+    const retailProdAgg = {};
+    retailShops.forEach(sh => {
+        (sh.items||[]).forEach(item => {
+            if (!retailProdAgg[item.code]) retailProdAgg[item.code] = { qty: 0, revenue: 0 };
+            retailProdAgg[item.code].qty += (item.sold || 0);
+            retailProdAgg[item.code].revenue += (item.revenue || 0);
+        });
+    });
+
+    // ── 3. Outlet aggregation ──
+    const outletData = _cachedOutletData;
+    let outletProducts = [];
+    if (outletData) {
+        const outletMd = outletData.monthlyData || {};
+        if (ym === 'all') {
+            Object.values(outletMd).forEach(entry => {
+                (entry.products||[]).forEach(p => outletProducts.push(p));
+            });
+        } else if (outletMd[ym]) {
+            outletProducts = outletMd[ym].products || [];
+        }
+    }
+    const outletRevenue = outletProducts.reduce((s, p) => s + (p.revenue || 0), 0);
+    const outletUnits = outletProducts.reduce((s, p) => s + (p.qty || 0), 0);
+    const outletProdAgg = {};
+    outletProducts.forEach(p => {
+        if (!outletProdAgg[p.code]) outletProdAgg[p.code] = { qty: 0, revenue: 0 };
+        outletProdAgg[p.code].qty += (p.qty || 0);
+        outletProdAgg[p.code].revenue += (p.revenue || 0);
+    });
+
+    // ── 4. Merge all three aggregations ──
+    const combinedAgg = {};
+    PRODUCTS.forEach(p => { combinedAgg[p.code] = { qty: 0, revenue: 0 }; });
+
+    [onlineAgg, retailProdAgg, outletProdAgg].forEach(src => {
+        Object.entries(src).forEach(([code, d]) => {
+            if (!combinedAgg[code]) combinedAgg[code] = { qty: 0, revenue: 0 };
+            combinedAgg[code].qty += d.qty || 0;
+            combinedAgg[code].revenue += d.revenue || 0;
+        });
+    });
+
+    const totalRevenue = onlineRevenue + retailNet + outletRevenue;
+    const totalUnits = onlineUnits + retailUnits + outletUnits;
+
+    // ── 5. KPI Stats ──
+    document.getElementById('comb-total-rev').textContent = 'Rs. ' + totalRevenue.toLocaleString();
+    document.getElementById('comb-online-rev').textContent = 'Rs. ' + onlineRevenue.toLocaleString();
+    document.getElementById('comb-retail-rev').textContent = 'Rs. ' + retailNet.toLocaleString();
+    document.getElementById('comb-outlet-rev').textContent = 'Rs. ' + outletRevenue.toLocaleString();
+    document.getElementById('comb-total-units').textContent = totalUnits.toLocaleString();
+
+    const badge = document.getElementById('combinedTableBadge');
+    if (badge) badge.textContent = ym === 'all' ? 'All Time' : labelMonth(ym);
+
+    // ── 6. Bar Chart ──
+    const sorted = Object.entries(combinedAgg)
+        .map(([code, d]) => ({ code, ...d, info: PRODUCT_MAP[code] || { name: code, cat: '?' } }))
+        .filter(x => currentView === 'qty' ? x.qty > 0 : x.revenue > 0)
+        .sort((a, b) => currentView === 'qty' ? b.qty - a.qty : b.revenue - a.revenue)
+        .slice(0, 8);
+
+    const barColors = sorted.map(x => CAT_COLORS[x.info.cat] || '#ca8a04');
+
+    if (combinedBarObj) combinedBarObj.destroy();
+    combinedBarObj = new Chart(document.getElementById('combinedBarChart'), {
+        type: 'bar',
+        data: {
+            labels: sorted.map(x => x.code),
+            datasets: [{
+                label: currentView === 'qty' ? 'Units Sold' : 'Revenue (Rs.)',
+                data: sorted.map(x => currentView === 'qty' ? x.qty : x.revenue),
+                backgroundColor: barColors.map(c => c + 'cc'),
+                borderColor: barColors,
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: ctx => PRODUCT_MAP[ctx[0].label]?.name || ctx[0].label,
+                        label: ctx => currentView === 'qty' ? `${ctx.parsed.y} units` : `Rs. ${ctx.parsed.y.toLocaleString()}`
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                y: { grid: { color: 'rgba(202,138,4,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } }
+            }
+        }
+    });
+
+    // ── 7. Doughnut Chart ──
+    const cats = { OH: 0, OF: 0, OS: 0, AD: 0 };
+    Object.entries(combinedAgg).forEach(([code, d]) => {
+        const cat = PRODUCT_MAP[code]?.cat;
+        if (cat && cats[cat] !== undefined) cats[cat] += currentView === 'qty' ? d.qty : d.revenue;
+    });
+    const dLabels = Object.keys(cats).filter(k => cats[k] > 0);
+    const dColors = dLabels.map(k => CAT_COLORS[k]);
+
+    if (combinedDoughnutObj) combinedDoughnutObj.destroy();
+    combinedDoughnutObj = new Chart(document.getElementById('combinedDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: dLabels,
+            datasets: [{
+                data: dLabels.map(k => cats[k]),
+                backgroundColor: dColors.map(c => c + 'cc'),
+                borderColor: dColors,
+                borderWidth: 2,
+                hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 } },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => {
+                            const names = { OH: 'Herbal', OF: 'Food & Beverages', OS: 'Spicy', AD: 'Offers' };
+                            const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            const pct = total > 0 ? Math.round(ctx.parsed / total * 100) : 0;
+                            return currentView === 'qty'
+                                ? `${names[ctx.label]||ctx.label}: ${ctx.parsed} units (${pct}%)`
+                                : `${names[ctx.label]||ctx.label}: Rs. ${ctx.parsed.toLocaleString()} (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ── 8. Monthly Trend Line Chart ──
+    // Gather all months from online orders + retail + outlet monthly data
+    const onlineMonths = new Set(getAllMonths(orders));
+    const retailMonthKeys = retailData && retailData.monthlyData ? Object.keys(retailData.monthlyData) : [];
+    const outletMonthKeys = outletData && outletData.monthlyData ? Object.keys(outletData.monthlyData) : [];
+    const allMonthsSet = new Set([...onlineMonths, ...retailMonthKeys, ...outletMonthKeys]);
+    const allMonths = [...allMonthsSet].sort();
+
+    if (allMonths.length > 0) {
+        const lineDatasets = ['OH','OF','OS','AD'].map(cat => {
+            const catProducts = PRODUCTS.filter(p => p.cat === cat);
+            const monthlyRevenue = allMonths.map(mym => {
+                // Online contribution
+                const mo = ordersForMonth(orders, mym);
+                const onlineContrib = mo.reduce((s, o) => {
+                    return s + (o.items||[])
+                        .filter(it => catProducts.some(p => p.code === it.code))
+                        .reduce((ss, it) => ss + (it.price||0)*(it.qty||1), 0);
+                }, 0);
+                // Retail contribution
+                const retShops = retailData && retailData.monthlyData && retailData.monthlyData[mym] ? retailData.monthlyData[mym] : [];
+                const retailContrib = retShops.reduce((s, sh) => {
+                    return s + (sh.items||[])
+                        .filter(item => catProducts.some(p => p.code === item.code))
+                        .reduce((ss, item) => ss + (item.revenue || 0), 0);
+                }, 0);
+                // Outlet contribution
+                const outEntry = outletData && outletData.monthlyData && outletData.monthlyData[mym];
+                const outletContrib = outEntry ? (outEntry.products||[])
+                    .filter(p => catProducts.some(cp => cp.code === p.code))
+                    .reduce((s, p) => s + (p.revenue || 0), 0) : 0;
+
+                return onlineContrib + retailContrib + outletContrib;
+            });
+            return {
+                label: cat + ' Products',
+                data: monthlyRevenue,
+                borderColor: CAT_COLORS[cat],
+                backgroundColor: CAT_COLORS[cat] + '22',
+                borderWidth: 2.5,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                fill: false,
+                tension: 0.35,
+            };
+        });
+
+        if (combinedLineObj) combinedLineObj.destroy();
+        combinedLineObj = new Chart(document.getElementById('combinedLineChart'), {
+            type: 'line',
+            data: {
+                labels: allMonths.map(labelMonth),
+                datasets: lineDatasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { font: { family: 'DM Sans', size: 12 }, color: '#14532d', padding: 16 } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.dataset.label}: Rs. ${ctx.parsed.y.toLocaleString()}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(202,138,4,0.06)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e' } },
+                    y: { grid: { color: 'rgba(202,138,4,0.08)' }, ticks: { font: { family: 'DM Sans', size: 11 }, color: '#4b7a5e', callback: v => 'Rs. ' + v.toLocaleString() } }
+                }
+            }
+        });
+    }
+
+    // ── 9. Product Breakdown Table ──
+    const rows = Object.entries(combinedAgg)
+        .map(([code, d]) => ({ code, ...d, info: PRODUCT_MAP[code] || { name: code, cat: '?' } }))
+        .filter(x => x.qty > 0 || x.revenue > 0)
+        .sort((a, b) => currentView === 'qty' ? b.qty - a.qty : b.revenue - a.revenue);
+
+    if (!rows.length) {
+        document.getElementById('combinedTableWrap').innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-muted)"><div style="font-size:36px;margin-bottom:10px;opacity:0.4">📭</div><p>No combined data for this period.</p></div>`;
+        return;
+    }
+
+    const maxVal = Math.max(...rows.map(x => currentView === 'qty' ? x.qty : x.revenue), 1);
+    const totalVal = rows.reduce((s, r) => s + (currentView === 'qty' ? r.qty : r.revenue), 0);
+    const catClass = { OH: 'cat-oh', OF: 'cat-of', OS: 'cat-os', AD: 'cat-ad' };
+
+    document.getElementById('combinedTableWrap').innerHTML = `
+        <table class="product-table">
+            <thead>
+                <tr>
+                    <th>#</th><th>Code</th><th>Product</th><th>Category</th>
+                    <th>Qty Sold</th><th>Revenue</th><th>Share</th><th>Share %</th>
+                    <th>Online</th><th>Retail</th><th>Outlet</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rows.map((x, i) => {
+                    const rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-other';
+                    const val = currentView === 'qty' ? x.qty : x.revenue;
+                    const pct = Math.round((val / maxVal) * 100);
+                    const sharePct = totalVal > 0 ? Math.round((val / totalVal) * 100) : 0;
+                    const onlineD = onlineAgg[x.code] || { qty: 0, revenue: 0 };
+                    const retailD = retailProdAgg[x.code] || { qty: 0, revenue: 0 };
+                    const outletD = outletProdAgg[x.code] || { qty: 0, revenue: 0 };
+                    return `<tr>
+                        <td><span class="rank-num ${rankClass}">${i+1}</span></td>
+                        <td><span class="code-badge">${x.code}</span></td>
+                        <td style="font-weight:600;font-size:13px">${x.info.name}</td>
+                        <td><span class="cat-label ${catClass[x.info.cat]||'cat-oh'}">${x.info.cat}</span></td>
+                        <td style="font-weight:700">${x.qty}</td>
+                        <td style="font-weight:700;color:var(--green-mid)">Rs. ${x.revenue.toLocaleString()}</td>
+                        <td class="bar-cell"><div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#ca8a04,#166534)"></div></div></td>
+                        <td><span class="share-pct">${sharePct}%</span></td>
+                        <td style="font-size:12px;color:#4b7a5e">${currentView==='qty'?onlineD.qty+' u':'Rs. '+onlineD.revenue.toLocaleString()}</td>
+                        <td style="font-size:12px;color:#166534">${currentView==='qty'?retailD.qty+' u':'Rs. '+retailD.revenue.toLocaleString()}</td>
+                        <td style="font-size:12px;color:#1e40af">${currentView==='qty'?outletD.qty+' u':'Rs. '+outletD.revenue.toLocaleString()}</td>
+                    </tr>`;
+                }).join('')}
+            </tbody>
+        </table>`;
+}
+
+// ── Init ──
+window.addEventListener('DOMContentLoaded', async () => {
+    document.getElementById('statsRow').innerHTML = '<div style="color:var(--text-muted);font-size:14px;padding:10px 0;">⏳ Loading data…</div>';
+    const orders = await getOrders();
+    buildMonthSelect(orders);
+    await updateAll();
+    await renderRetailRevenue();
+    const outletData = await loadOutletData();
+    if (outletData) renderOutletWithMonth(outletData);
+    else renderOutletWithMonth(null);
+    // Render combined section after all data is available
+    renderCombinedSection();
+});
+</script>
+</body>
+</html>

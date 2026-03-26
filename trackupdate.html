@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Update — Orgo Lanka Admin</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0fdf4;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 16px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.10);
+            padding: 40px 36px;
+            width: 100%;
+            max-width: 560px;
+            border: 1px solid rgba(34,197,94,0.15);
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .card-header .logo {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .card-header h1 {
+            font-size: 24px;
+            color: #14532d;
+            font-family: Georgia, serif;
+            margin-bottom: 4px;
+        }
+
+        .card-header p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .order-id-display {
+            background: #f0fdf4;
+            border: 2px solid #22c55e;
+            border-radius: 14px;
+            padding: 14px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .order-id-display .label {
+            font-size: 12px;
+            color: #4b7a5e;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .order-id-display .value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #14532d;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input, textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1.5px solid #d1fae5;
+            background: #fafff9;
+            font-size: 15px;
+            color: #1f3b2b;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .status-option {
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 14px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+            font-size: 14px;
+            color: #6b7280;
+            user-select: none;
+        }
+
+        .status-option:hover { border-color: #22c55e; color: #14532d; }
+        .status-option.selected { border-color: #22c55e; background: #f0fdf4; color: #14532d; }
+        .status-option.selected.cancelled { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+        .status-option.selected.delivered { border-color: #16a34a; background: #bbf7d0; color: #14532d; }
+
+        .status-option .icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+        .steps-section { margin-bottom: 20px; }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f9fafb;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .step-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #22c55e;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .step-item label {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            text-transform: none;
+            letter-spacing: 0;
+            cursor: pointer;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+            font-size: 17px;
+            font-weight: 700;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+            margin-top: 8px;
+        }
+
+        .save-btn:hover {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(34,197,94,0.35);
+        }
+
+        .save-btn:disabled {
+            background: #9ca3af;
+            transform: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #6b7280;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            margin-bottom: 24px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .back-btn:hover { color: #14532d; }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #14532d;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 9999;
+            white-space: nowrap;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.error { background: #dc2626; }
+
+        .divider {
+            border: none;
+            border-top: 1px solid rgba(34,197,94,0.15);
+            margin: 24px 0;
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #4b7a5e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <button class="back-btn" onclick="window.location.href='admin.html'">← Back to Admin</button>
+
+    <div class="card-header">
+        <div class="logo">📦</div>
+        <h1>Track Update</h1>
+        <p>Update the delivery tracking info for this order</p>
+    </div>
+
+    <div class="order-id-display">
+        <div>
+            <div class="label">Order ID</div>
+            <div class="value" id="displayOrderId">—</div>
+        </div>
+        <div style="margin-left:auto;font-size:13px;color:#6b7280;" id="displayCustomer"></div>
+    </div>
+
+    <!-- Status -->
+    <div class="form-group">
+        <div class="section-title">📍 Current Status</div>
+        <div class="status-grid">
+            <div class="status-option" data-value="Pending" onclick="selectStatus(this)">
+                <span class="icon">⏳</span> Pending
+            </div>
+            <div class="status-option" data-value="Confirmed" onclick="selectStatus(this)">
+                <span class="icon">✅</span> Confirmed
+            </div>
+            <div class="status-option" data-value="Processing" onclick="selectStatus(this)">
+                <span class="icon">🔄</span> Processing
+            </div>
+            <div class="status-option" data-value="Shipped" onclick="selectStatus(this)">
+                <span class="icon">🚚</span> Shipped
+            </div>
+            <div class="status-option delivered" data-value="Delivered" onclick="selectStatus(this)">
+                <span class="icon">🎉</span> Delivered
+            </div>
+            <div class="status-option cancelled" data-value="Cancelled" onclick="selectStatus(this)">
+                <span class="icon">❌</span> Cancelled
+            </div>
+        </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Tracking Steps -->
+    <div class="steps-section">
+        <div class="section-title">🗺️ Tracking Steps (check completed ones)</div>
+        <div class="step-item">
+            <input type="checkbox" id="step1" value="Order Placed">
+            <label for="step1">📋 Order Placed</label>
+        </div>
+        <div class="step-item">
+            <input type="checkbox" id="step2" value="Order Confirmed">
+            <label for="step2">✅ Order Confirmed</label>
+        </div>
+        <div class="step-item">
+            <input type="checkbox" id="step3" value="Preparing Your Order">
+            <label for="step3">🔄 Preparing Your Order</label>
+        </div>
+        <div class="step-item">
+            <input type="checkbox" id="step4" value="Handed to Courier">
+            <label for="step4">📦 Handed to Courier</label>
+        </div>
+        <div class="step-item">
+            <input type="checkbox" id="step5" value="Out for Delivery">
+            <label for="step5">🚚 Out for Delivery</label>
+        </div>
+        <div class="step-item">
+            <input type="checkbox" id="step6" value="Delivered Successfully">
+            <label for="step6">🎉 Delivered Successfully</label>
+        </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Estimated Delivery -->
+    <div class="form-group">
+        <label>📅 Estimated Delivery Date (optional)</label>
+        <input type="date" id="estimatedDelivery">
+    </div>
+
+    <!-- Tracking Note -->
+    <div class="form-group">
+        <label>📝 Tracking Note (optional)</label>
+        <textarea id="trackingNote" placeholder="e.g. Your order is on the way! Expected by tomorrow morning."></textarea>
+    </div>
+
+    <!-- Courier Info -->
+    <div class="form-group">
+        <label>🚛 Courier / Tracking Reference (optional)</label>
+        <input type="text" id="courierRef" placeholder="e.g. DHL-123456 or PickMe Delivery">
+    </div>
+
+    <button class="save-btn" id="saveBtn" onclick="saveTracking()">💾 Save Tracking Update</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyB3ShotxQBAXX52W9Z0pxDjU2flZCalEc0",
+        authDomain: "orgoadmin.firebaseapp.com",
+        projectId: "orgoadmin",
+        storageBucket: "orgoadmin.firebasestorage.app",
+        messagingSenderId: "608212207561",
+        appId: "1:608212207561:web:f4e69f27cb6d6c538f8a18",
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // Read orderId from URL params
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('orderId') || '';
+    const docId   = params.get('docId') || '';
+
+    document.getElementById('displayOrderId').textContent = orderId || '—';
+
+    let selectedStatus = '';
+
+    // Pre-load existing tracking info if available
+    async function loadExisting() {
+        if (!docId) return;
+        try {
+            const snap = await db.collection('orders').doc(docId).get();
+            if (!snap.exists) return;
+            const data = snap.data();
+
+            // Show customer name
+            const name = data.customer?.name || data.customerName || '';
+            if (name) document.getElementById('displayCustomer').textContent = '👤 ' + name;
+
+            // Pre-select status
+            if (data.status) {
+                const btn = document.querySelector(`.status-option[data-value="${data.status}"]`);
+                if (btn) selectStatus(btn);
+            }
+
+            // Pre-fill tracking fields
+            if (data.tracking) {
+                const t = data.tracking;
+                if (t.steps) {
+                    document.querySelectorAll('.step-item input[type="checkbox"]').forEach(cb => {
+                        if (t.steps.includes(cb.value)) cb.checked = true;
+                    });
+                }
+                if (t.estimatedDelivery) document.getElementById('estimatedDelivery').value = t.estimatedDelivery;
+                if (t.note) document.getElementById('trackingNote').value = t.note;
+                if (t.courierRef) document.getElementById('courierRef').value = t.courierRef;
+            }
+        } catch(e) {
+            console.error('Load error:', e);
+        }
+    }
+
+    function selectStatus(el) {
+        document.querySelectorAll('.status-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedStatus = el.dataset.value;
+    }
+
+    function showToast(msg, isError = false) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast' + (isError ? ' error' : '');
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    async function saveTracking() {
+        if (!docId) {
+            showToast('❌ No order document ID found.', true);
+            return;
+        }
+        if (!selectedStatus) {
+            showToast('⚠️ Please select a status first.', true);
+            return;
+        }
+
+        const btn = document.getElementById('saveBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Saving...';
+
+        // Collect checked steps
+        const steps = [];
+        document.querySelectorAll('.step-item input[type="checkbox"]:checked').forEach(cb => {
+            steps.push(cb.value);
+        });
+
+        const estimatedDelivery = document.getElementById('estimatedDelivery').value;
+        const note = document.getElementById('trackingNote').value.trim();
+        const courierRef = document.getElementById('courierRef').value.trim();
+
+        const trackingData = {
+            steps,
+            updatedAt: new Date().toISOString(),
+            ...(estimatedDelivery && { estimatedDelivery }),
+            ...(note && { note }),
+            ...(courierRef && { courierRef }),
+        };
+
+        try {
+            await db.collection('orders').doc(docId).update({
+                status: selectedStatus,
+                tracking: trackingData,
+            });
+            showToast('✅ Tracking updated successfully!');
+setTimeout(() => window.location.href = 'admin.html', 2000);
+        } catch(err) {
+            console.error('Save error:', err);
+            showToast('❌ Failed to save. Check connection.', true);
+            btn.disabled = false;
+            btn.textContent = '💾 Save Tracking Update';
+        }
+    }
+
+    loadExisting();
+</script>
+</body>
+</html>

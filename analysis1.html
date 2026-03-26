@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Break-Even Analysis — Orgo Lanka</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            --green-deep:#14532d; --green-mid:#166534; --green-accent:#22c55e;
+            --green-light:#bbf7d0; --green-pale:#f0fdf4;
+            --red:#dc2626; --blue:#3b82f6; --orange:#f97316;
+            --text-dark:#14532d; --text-muted:#4b7a5e;
+            --shadow-sm:0 2px 8px rgba(20,83,45,0.08);
+            --shadow-md:0 8px 32px rgba(20,83,45,0.12);
+            --radius:16px;
+        }
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'DM Sans',sans-serif;background:#f0fdf4;color:var(--text-dark);min-height:100vh}
+
+        .admin-header{background:linear-gradient(135deg,#052e16 0%,#14532d 60%,#166534 100%);padding:20px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;box-shadow:0 4px 20px rgba(0,0,0,0.2);position:sticky;top:0;z-index:100}
+        .admin-brand h1{font-family:'DM Serif Display',serif;font-size:22px;color:#d6ffb7;line-height:1.1}
+        .admin-brand p{font-size:11px;color:rgba(255,255,255,0.6);letter-spacing:1px;text-transform:uppercase}
+        .header-btns{display:flex;gap:10px}
+        .back-btn{padding:9px 20px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.25s;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.15);color:white}
+        .back-btn:hover{background:rgba(255,255,255,0.25)}
+
+        .main{max-width:1300px;margin:0 auto;padding:40px 24px 80px}
+        .page-title{margin-bottom:32px}
+        .page-title h2{font-family:'DM Serif Display',serif;font-size:30px;color:var(--green-deep);margin-bottom:6px}
+        .page-title p{font-size:14px;color:var(--text-muted)}
+
+        .section-title{font-family:'DM Serif Display',serif;font-size:20px;color:var(--green-deep);margin-bottom:16px;display:flex;align-items:center;gap:10px}
+
+        .controls{display:flex;align-items:center;gap:12px;margin-bottom:32px;flex-wrap:wrap}
+        .controls label{font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px}
+        .month-select{padding:10px 18px;border:2px solid rgba(34,197,94,0.2);border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text-dark);background:white;outline:none;cursor:pointer}
+
+        .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:32px}
+        .mini-stat{background:white;border-radius:var(--radius);padding:20px 18px;box-shadow:var(--shadow-sm);border:1px solid rgba(34,197,94,0.1);position:relative;overflow:hidden}
+        .mini-stat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent-color,var(--green-accent))}
+        .mini-stat .s-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px}
+        .mini-stat .s-val{font-family:'DM Serif Display',serif;font-size:22px;color:var(--green-deep);line-height:1}
+        .mini-stat .s-icon{position:absolute;right:14px;top:14px;font-size:22px;opacity:0.15}
+
+        .two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}
+        .card{background:white;border-radius:var(--radius);padding:28px;box-shadow:var(--shadow-md);border:1px solid rgba(34,197,94,0.1)}
+        .card h3{font-family:'DM Serif Display',serif;font-size:18px;color:var(--green-deep);margin-bottom:4px}
+        .card-subtitle{font-size:12px;color:var(--text-muted);margin-bottom:20px}
+        .chart-wrap{position:relative;height:300px}
+        .chart-wrap.tall{height:380px}
+        .chart-wrap.medium{height:240px}
+
+        /* COST PANELS */
+        .cost-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:20px}
+        .cost-panel{background:white;border-radius:var(--radius);padding:28px;box-shadow:var(--shadow-sm);border:1px solid rgba(34,197,94,0.1)}
+        .cost-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid rgba(34,197,94,0.1)}
+        .cost-panel-title{font-family:'DM Serif Display',serif;font-size:17px;color:var(--green-deep)}
+        .cost-badge{padding:4px 12px;border-radius:50px;font-size:11px;font-weight:700}
+        .badge-fixed{background:#dbeafe;color:#1d4ed8}
+        .badge-variable{background:#fce7f3;color:#be185d}
+
+        .cost-item{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+        .cost-item-label{flex:1;padding:8px 12px;border:2px solid rgba(34,197,94,0.12);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text-dark);outline:none;background:var(--green-pale)}
+        .cost-item-label:focus{border-color:var(--green-accent);background:white}
+        .cost-item-val{width:120px;padding:8px 12px;border:2px solid rgba(34,197,94,0.15);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text-dark);outline:none;text-align:right}
+        .cost-item-val:focus{border-color:var(--green-accent)}
+        .cost-unit{font-size:12px;color:var(--text-muted);font-weight:600;min-width:28px}
+        .remove-btn{background:none;border:none;cursor:pointer;color:#dc2626;font-size:20px;padding:0 2px;opacity:0.45;line-height:1;flex-shrink:0}
+        .remove-btn:hover{opacity:1}
+
+        .add-cost-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border:2px dashed rgba(34,197,94,0.3);border-radius:10px;background:transparent;color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;width:100%;margin-top:10px}
+        .add-cost-btn:hover{border-color:var(--green-accent);color:var(--green-mid);background:var(--green-pale)}
+
+        .cost-total{margin-top:14px;padding-top:12px;border-top:2px solid rgba(34,197,94,0.15);display:flex;justify-content:space-between;align-items:center}
+        .cost-total-label{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px}
+        .cost-total-val{font-family:'DM Serif Display',serif;font-size:22px;color:var(--green-deep)}
+
+        /* SAVE BAR */
+        .save-bar{display:flex;align-items:center;gap:14px;margin-bottom:28px;background:white;border-radius:var(--radius);padding:18px 24px;box-shadow:var(--shadow-sm);border:1px solid rgba(34,197,94,0.12);flex-wrap:wrap}
+        .save-bar-info{flex:1;font-size:13px;color:var(--text-muted);line-height:1.7}
+        .save-bar-info strong{color:var(--green-mid)}
+        .save-btn{padding:11px 26px;background:var(--green-mid);color:white;border:none;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(22,101,52,0.3);white-space:nowrap;transition:all 0.2s}
+        .save-btn:hover{background:var(--green-deep);transform:translateY(-1px)}
+        .save-btn:disabled{opacity:0.55;cursor:not-allowed;transform:none}
+        .recalc-btn{padding:11px 24px;background:white;color:var(--green-mid);border:2px solid rgba(34,197,94,0.3);border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+        .recalc-btn:hover{background:var(--green-pale)}
+
+        /* TOAST */
+        .toast{position:fixed;bottom:28px;right:28px;z-index:9999;padding:14px 22px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,0.2);transform:translateY(80px);opacity:0;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1);pointer-events:none;min-width:220px}
+        .toast.show{transform:translateY(0);opacity:1}
+        .toast-success{background:#14532d;color:white}
+        .toast-error{background:#dc2626;color:white}
+
+        /* BEP */
+        .product-select-wrap{margin-bottom:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+        .product-select{padding:10px 18px;border:2px solid rgba(34,197,94,0.2);border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text-dark);background:white;outline:none;cursor:pointer;flex:1;min-width:200px}
+
+        .bep-callout{background:linear-gradient(135deg,#052e16 0%,#14532d 100%);border-radius:var(--radius);padding:28px 32px;color:white;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+        .bep-callout .bep-text h3{font-family:'DM Serif Display',serif;font-size:22px;color:#d6ffb7;margin-bottom:6px}
+        .bep-callout .bep-text p{font-size:13px;color:rgba(255,255,255,0.75);line-height:1.7}
+        .bep-number{text-align:center}
+        .bep-number .n{font-family:'DM Serif Display',serif;font-size:56px;color:#86efac;line-height:1}
+        .bep-number .n-label{font-size:12px;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+        .bep-formula{background:rgba(255,255,255,0.1);border-radius:12px;padding:14px 20px;font-size:13px;color:rgba(255,255,255,0.8);font-family:monospace;line-height:1.8}
+
+        .bep-table{width:100%;border-collapse:collapse}
+        .bep-table thead th{background:var(--green-pale);padding:12px 18px;text-align:left;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);border-bottom:2px solid rgba(34,197,94,0.12);white-space:nowrap}
+        .bep-table tbody tr{border-bottom:1px solid rgba(34,197,94,0.07);transition:background 0.15s}
+        .bep-table tbody tr:hover{background:var(--green-pale)}
+        .bep-table tbody td{padding:13px 18px;font-size:14px;vertical-align:middle}
+        .status-pill{display:inline-block;padding:4px 12px;border-radius:50px;font-size:11px;font-weight:700}
+        .status-above{background:#d1fae5;color:#065f46}
+        .status-below{background:#fee2e2;color:#991b1b}
+        .status-at{background:#fef3c7;color:#92400e}
+        .margin-bar-bg{background:rgba(34,197,94,0.1);border-radius:50px;height:8px;overflow:hidden;min-width:80px}
+        .margin-bar-fill{height:100%;border-radius:50px;transition:width 0.6s}
+        .margin-positive{background:linear-gradient(90deg,var(--green-accent),var(--green-mid))}
+        .margin-negative{background:linear-gradient(90deg,#fca5a5,var(--red))}
+
+        .pnl-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(34,197,94,0.08)}
+        .pnl-row:last-child{border-bottom:none}
+        .pnl-label{font-size:14px;color:var(--text-muted)}
+        .pnl-val{font-family:'DM Serif Display',serif;font-size:20px}
+        .pnl-positive{color:#16a34a}
+        .pnl-negative{color:var(--red)}
+        .pnl-divider{border:none;border-top:2px solid rgba(34,197,94,0.15);margin:10px 0}
+
+        .alert-box{padding:14px 18px;border-radius:12px;margin-bottom:20px;display:flex;align-items:flex-start;gap:12px;font-size:13px;line-height:1.6}
+        .alert-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+
+        /* CAPITAL RECOVERY */
+        .capital-panel{background:linear-gradient(135deg,#fffbeb 0%,#fef9c3 100%);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow-sm);border:2px solid #fde68a;margin-bottom:20px}
+        .capital-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid rgba(234,179,8,0.2)}
+        .capital-panel-title{font-family:'DM Serif Display',serif;font-size:17px;color:#92400e;display:flex;align-items:center;gap:8px}
+        .badge-capital{background:#fef3c7;color:#92400e;padding:4px 12px;border-radius:50px;font-size:11px;font-weight:700;border:1px solid #fde68a}
+        .capital-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:center;margin-bottom:10px}
+        .capital-input{padding:9px 13px;border:2px solid rgba(234,179,8,0.3);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text-dark);outline:none;background:white;width:100%}
+        .capital-input:focus{border-color:#f59e0b}
+        .capital-input-label{font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#92400e;margin-bottom:4px}
+        .capital-result{background:white;border-radius:12px;padding:14px 18px;border:1px solid #fde68a;display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:10px}
+        .capital-result-item{text-align:center}
+        .capital-result-item .cr-val{font-family:'DM Serif Display',serif;font-size:22px;color:#92400e;line-height:1}
+        .capital-result-item .cr-label{font-size:10px;color:#a16207;text-transform:uppercase;letter-spacing:0.8px;margin-top:3px}
+        .capital-add-btn{padding:10px 22px;background:#f59e0b;color:white;border:none;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:14px}
+        .capital-add-btn:hover{background:#d97706;transform:translateY(-1px)}
+        .capital-add-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+        .capital-item-row{display:flex;align-items:center;gap:8px;background:white;border-radius:10px;padding:9px 12px;margin-bottom:8px;border:1px solid #fde68a}
+        .capital-item-name{flex:1;font-size:13px;font-weight:600;color:var(--text-dark)}
+        .capital-item-detail{font-size:12px;color:#92400e;font-weight:700;white-space:nowrap}
+        .capital-remove{background:none;border:none;cursor:pointer;color:#dc2626;font-size:18px;opacity:0.45;line-height:1}
+        .capital-remove:hover{opacity:1}
+        .capital-empty{text-align:center;padding:18px;color:#a16207;font-size:13px;border:2px dashed rgba(234,179,8,0.3);border-radius:10px;margin-bottom:10px}
+
+        .empty-costs{text-align:center;padding:24px 12px;color:var(--text-muted);font-size:13px;border:2px dashed rgba(34,197,94,0.15);border-radius:12px;margin-bottom:10px}
+        .empty-costs .ec-icon{font-size:26px;margin-bottom:6px}
+        .loading{text-align:center;padding:50px 20px;color:var(--text-muted);font-size:15px}
+
+        /* REVENUE & MARKET SHARE */
+        .rev-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}
+        .rev-table{width:100%;border-collapse:collapse}
+        .rev-table thead th{background:var(--green-pale);padding:11px 16px;text-align:left;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);border-bottom:2px solid rgba(34,197,94,0.12)}
+        .rev-table tbody tr{border-bottom:1px solid rgba(34,197,94,0.07);transition:background 0.15s}
+        .rev-table tbody tr:hover{background:var(--green-pale)}
+        .rev-table tbody td{padding:11px 16px;font-size:13px;vertical-align:middle}
+        .share-bar-bg{background:rgba(34,197,94,0.1);border-radius:50px;height:7px;overflow:hidden;min-width:60px;margin-top:4px}
+        .share-bar-fill{height:100%;border-radius:50px;background:linear-gradient(90deg,var(--green-accent),var(--green-mid));transition:width 0.6s}
+        .cat-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;flex-shrink:0}
+        .rev-top-banner{background:linear-gradient(135deg,#052e16 0%,#14532d 100%);border-radius:var(--radius);padding:20px 28px;color:white;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+        .rev-top-banner .rtb-item{text-align:center}
+        .rev-top-banner .rtb-val{font-family:'DM Serif Display',serif;font-size:28px;color:#86efac;line-height:1}
+        .rev-top-banner .rtb-label{font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+
+        /* CASH FLOW */
+        .cf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+        .cf-card{background:white;border-radius:var(--radius);padding:22px 20px;box-shadow:var(--shadow-sm);border:1px solid rgba(34,197,94,0.1);position:relative;overflow:hidden}
+        .cf-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--cf-accent,var(--green-accent))}
+        .cf-card .cf-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px}
+        .cf-card .cf-val{font-family:'DM Serif Display',serif;font-size:26px;color:var(--green-deep);line-height:1}
+        .cf-card .cf-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+        .cf-card .cf-icon{position:absolute;right:14px;top:14px;font-size:24px;opacity:0.12}
+        .cf-alert{padding:14px 18px;border-radius:12px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px;font-size:13px;line-height:1.6}
+        .cf-alert-green{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+        .cf-alert-red{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+        .cf-alert-yellow{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+        .cf-runway{background:white;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);border:1px solid rgba(34,197,94,0.1);margin-bottom:24px}
+        .cf-runway h4{font-family:'DM Serif Display',serif;font-size:16px;color:var(--green-deep);margin-bottom:14px}
+        .runway-bar-wrap{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+        .runway-bar-bg{flex:1;background:rgba(34,197,94,0.1);border-radius:50px;height:14px;overflow:hidden}
+        .runway-bar-fill{height:100%;border-radius:50px;transition:width 0.7s}
+        .runway-label{font-size:12px;font-weight:700;color:var(--text-muted);min-width:90px;text-align:right}
+        .cf-tips{background:var(--green-pale);border-radius:var(--radius);padding:20px 24px;border:1px solid rgba(34,197,94,0.15)}
+        .cf-tips h4{font-family:'DM Serif Display',serif;font-size:16px;color:var(--green-deep);margin-bottom:12px}
+        .cf-tip-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;font-size:13px;color:var(--text-muted);line-height:1.5}
+        .cf-tip-item:last-child{margin-bottom:0}
+
+        @media(max-width:760px){
+            .admin-header{padding:14px 16px}
+            .main{padding:20px 12px 60px}
+            .two-col,.cost-grid,.rev-grid{grid-template-columns:1fr}
+            .page-title h2{font-size:22px}
+            .bep-callout{flex-direction:column;text-align:center}
+            .bep-number .n{font-size:42px}
+        }
+    </style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header class="admin-header">
+    <div class="admin-brand">
+        <h1>Orgo Lanka</h1>
+        <p>📈 Break-Even & Cost Analysis</p>
+    </div>
+    <div class="header-btns">
+        <button class="back-btn" id="btnSales">← Sales Analysis</button>
+        <button class="back-btn" id="btnOrders">← Orders</button>
+    </div>
+</header>
+
+<main class="main">
+    <div class="page-title">
+        <h2>Profit, Cost & Break-Even Analysis</h2>
+        <p>Add your fixed & variable costs — saved to Firebase and auto-loaded every visit.</p>
+    </div>
+
+    <div class="controls">
+        <label>Period:</label>
+        <select class="month-select" id="monthSelect">
+            <option value="all">All Time</option>
+        </select>
+        <button class="recalc-btn" id="btnRecalc">🔄 Recalculate</button>
+    </div>
+
+    <div class="stats-row" id="statsRow">
+        <div class="loading">⏳ Loading…</div>
+    </div>
+
+    <!-- COST CONFIGURATION -->
+    <div class="section-title" style="margin-top:8px;"><span>🏷️</span> Cost Configuration</div>
+
+    <div class="cost-grid">
+        <div class="cost-panel">
+            <div class="cost-panel-header">
+                <div class="cost-panel-title">Fixed Costs</div>
+                <span class="cost-badge badge-fixed">Monthly (Rs.)</span>
+            </div>
+            <div id="fixedCostList">
+                <div class="empty-costs"><div class="ec-icon">🏢</div>No fixed costs yet.<br>Click below to add.</div>
+            </div>
+            <button class="add-cost-btn" id="btnAddFixed">＋ Add Fixed Cost</button>
+            <div class="cost-total">
+                <span class="cost-total-label">Total Fixed Cost</span>
+                <span class="cost-total-val" id="totalFixed">Rs. 0</span>
+            </div>
+        </div>
+
+        <div class="cost-panel">
+            <div class="cost-panel-header">
+                <div class="cost-panel-title">Variable Costs <span style="font-size:12px;font-weight:400;color:var(--text-muted);">(per unit)</span></div>
+                <span class="cost-badge badge-variable">Per Unit (Rs.)</span>
+            </div>
+            <div id="variableCostList">
+                <div class="empty-costs"><div class="ec-icon">📦</div>No variable costs yet.<br>Click below to add.</div>
+            </div>
+            <button class="add-cost-btn" id="btnAddVar">＋ Add Variable Cost</button>
+            <div class="cost-total">
+                <span class="cost-total-label">Total Variable (per unit)</span>
+                <span class="cost-total-val" id="totalVariable">Rs. 0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- CAPITAL RECOVERY -->
+    <div class="capital-panel">
+        <div class="capital-panel-header">
+            <div class="capital-panel-title">💰 Capital Recovery (Initial Investment)</div>
+            <span class="badge-capital">Spread over months → Fixed Cost</span>
+        </div>
+        <div style="font-size:13px;color:#92400e;margin-bottom:18px;line-height:1.7;">
+            Enter your initial capital investment and recovery period. Each item will be <strong>automatically divided into a monthly amount</strong> and added to your Fixed Costs.
+        </div>
+
+        <!-- Input form for new capital item -->
+        <div style="background:white;border-radius:12px;padding:16px 18px;border:1px solid #fde68a;margin-bottom:16px;">
+            <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;flex-wrap:wrap;">
+                <div>
+                    <div class="capital-input-label">Label (what did you spend on?)</div>
+                    <input class="capital-input" type="text" id="capLabel" placeholder="e.g. Initial Inventory, Equipment…">
+                </div>
+                <div>
+                    <div class="capital-input-label">Total Amount (Rs.)</div>
+                    <input class="capital-input" type="number" id="capAmount" min="0" placeholder="500000">
+                </div>
+                <div>
+                    <div class="capital-input-label">Recover over (months)</div>
+                    <input class="capital-input" type="number" id="capMonths" min="1" max="120" placeholder="12">
+                </div>
+                <button class="capital-add-btn" id="btnAddCapital">＋ Add</button>
+            </div>
+            <div id="capPreview" style="margin-top:12px;display:none;">
+                <div class="capital-result">
+                    <div class="capital-result-item"><div class="cr-val" id="capMonthlyVal">—</div><div class="cr-label">Monthly Recovery</div></div>
+                    <div class="capital-result-item"><div class="cr-val" id="capTotalVal">—</div><div class="cr-label">Total Capital</div></div>
+                    <div class="capital-result-item"><div class="cr-val" id="capPeriodVal">—</div><div class="cr-label">Recovery Period</div></div>
+                    <div style="font-size:12px;color:#92400e;max-width:200px;line-height:1.5;">This monthly amount will be included in your Fixed Costs automatically.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- List of added capital items -->
+        <div id="capitalItemList">
+            <div class="capital-empty">No capital items yet. Add your initial investment above.</div>
+        </div>
+
+        <div class="cost-total" style="border-color:rgba(234,179,8,0.25);">
+            <span class="cost-total-label" style="color:#92400e;">Total Monthly Capital Recovery</span>
+            <span class="cost-total-val" style="color:#92400e;" id="totalCapitalRecovery">Rs. 0</span>
+        </div>
+    </div>
+
+    <!-- SAVE BAR -->
+    <div class="save-bar">
+        <div class="save-bar-info">
+            <strong>💾 Save costs to this browser</strong> — saved locally and auto-loaded every time you open this page on this device.<br>
+            <span id="lastSavedNote" style="font-style:italic;font-size:12px;"></span>
+        </div>
+        <button class="save-btn" id="saveBtn">💾 Save &amp; Update Costs</button>
+    </div>
+
+    <!-- PROFIT & LOSS -->
+    <div class="section-title"><span>💰</span> Profit & Loss Summary</div>
+    <div class="two-col">
+        <div class="card">
+            <h3>Revenue vs Costs</h3>
+            <div class="card-subtitle">Income minus all expenses for the selected period</div>
+            <div id="pnlSummary"><div class="loading" style="padding:24px 0;">Loading…</div></div>
+        </div>
+        <div class="card">
+            <h3>Cost Breakdown</h3>
+            <div class="card-subtitle">Fixed vs Variable cost proportion</div>
+            <div class="chart-wrap medium"><canvas id="costPieChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- BREAK-EVEN -->
+    <div class="section-title"><span>🎯</span> Break-Even Analysis</div>
+    <div class="product-select-wrap">
+        <label style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;">Product:</label>
+        <select class="product-select" id="bepProductSelect"></select>
+        <label style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;">Price Override:</label>
+        <input type="number" id="bepPriceOverride" min="0" placeholder="Auto from data"
+            style="padding:10px 14px;border:2px solid rgba(34,197,94,0.2);border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:160px;">
+        <span style="font-size:12px;color:var(--text-muted);">Rs.</span>
+    </div>
+
+    <div class="bep-callout">
+        <div class="bep-text">
+            <h3 id="bepProductName">—</h3>
+            <p id="bepMessage">Add your costs above and save to calculate the break-even point.</p>
+        </div>
+        <div class="bep-number">
+            <div class="n" id="bepQtyDisplay">—</div>
+            <div class="n-label">Units to Break Even</div>
+        </div>
+        <div class="bep-formula" id="bepFormula">BEP = Fixed Costs ÷ (Price − Variable Cost per Unit)</div>
+    </div>
+
+    <div class="card" style="margin-bottom:28px;">
+        <h3>Break-Even Chart</h3>
+        <div class="card-subtitle" id="bepChartSubtitle">Total Cost vs Total Revenue</div>
+        <div class="chart-wrap tall"><canvas id="bepChart"></canvas></div>
+    </div>
+
+    <!-- PRODUCT BEP TABLE -->
+    <div class="section-title"><span>📋</span> Product Break-Even Table</div>
+    <div class="alert-box alert-info" style="margin-bottom:16px;">
+        <span style="font-size:18px;">💡</span>
+        <div>Minimum units each product must sell to cover its allocated costs. <strong>✓ Above BEP</strong> = profitable.</div>
+    </div>
+    <div class="card" style="overflow:hidden;padding:0;margin-bottom:32px;">
+        <div style="padding:20px 28px;border-bottom:1px solid rgba(34,197,94,0.1);">
+            <h3 style="font-family:'DM Serif Display',serif;font-size:18px;color:var(--green-deep);">📦 Product-Level Break-Even</h3>
+        </div>
+        <div id="bepTableWrap"><div class="loading" style="padding:40px 0;">Loading…</div></div>
+    </div>
+
+    <!-- MARGIN CHART -->
+    <div class="section-title"><span>📊</span> Contribution Margin by Product</div>
+    <div class="card" style="margin-bottom:28px;">
+        <h3>Contribution Margin Analysis</h3>
+        <div class="card-subtitle">Revenue − Variable Costs per product</div>
+        <div class="chart-wrap tall"><canvas id="marginChart"></canvas></div>
+    </div>
+
+    <!-- REVENUE & MARKET SHARE -->
+    <div class="section-title"><span>🥧</span> Revenue & Market Share by Product</div>
+    <div id="revTopBanner" class="rev-top-banner">
+        <div class="rtb-item"><div class="rtb-val" id="revTopProduct">—</div><div class="rtb-label">Top Product</div></div>
+        <div class="rtb-item"><div class="rtb-val" id="revTopShare">—</div><div class="rtb-label">Its Market Share</div></div>
+        <div class="rtb-item"><div class="rtb-val" id="revTotalProducts">—</div><div class="rtb-label">Products w/ Sales</div></div>
+        <div class="rtb-item"><div class="rtb-val" id="revTopCategory">—</div><div class="rtb-label">Top Category</div></div>
+    </div>
+    <div class="rev-grid">
+        <div class="card" style="padding:0;overflow:hidden;">
+            <div style="padding:18px 24px;border-bottom:1px solid rgba(34,197,94,0.1);">
+                <h3 style="font-family:'DM Serif Display',serif;font-size:17px;color:var(--green-deep);">📋 Product Revenue Table</h3>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Sorted by revenue, highest first</div>
+            </div>
+            <div id="revTableWrap"><div class="loading" style="padding:32px 0;">Loading…</div></div>
+        </div>
+        <div class="card">
+            <h3>Market Share</h3>
+            <div class="card-subtitle">Revenue distribution across products</div>
+            <div class="chart-wrap" style="height:320px;"><canvas id="marketShareChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- CASH FLOW OVERVIEW -->
+    <div class="section-title"><span>💸</span> Cash Flow Overview</div>
+    <div id="cfAlertWrap"></div>
+    <div class="cf-grid" id="cfGrid">
+        <div class="loading" style="padding:32px 0;">Loading…</div>
+    </div>
+    <div class="cf-runway" id="cfRunwayWrap">
+        <h4>💰 Cash Flow Runway</h4>
+        <div id="cfRunwayContent"><div class="loading" style="padding:10px 0;">Loading…</div></div>
+    </div>
+    <div class="two-col" style="margin-bottom:28px;">
+        <div class="card" style="padding:0;overflow:hidden;">
+            <div style="padding:18px 24px;border-bottom:1px solid rgba(34,197,94,0.1);">
+                <h3 style="font-family:'DM Serif Display',serif;font-size:17px;color:var(--green-deep);">📦 Product Cash Contribution</h3>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">How much each product contributes to covering fixed costs</div>
+            </div>
+            <div id="cfProductTable"><div class="loading" style="padding:32px 0;">Loading…</div></div>
+        </div>
+        <div class="card">
+            <h3>Inflow vs Outflow</h3>
+            <div class="card-subtitle">Revenue collected vs total costs incurred</div>
+            <div class="chart-wrap" style="height:280px;"><canvas id="cfBarChart"></canvas></div>
+        </div>
+    </div>
+    <div class="cf-tips">
+        <h4>💡 Cash Flow Tips for Orgo Lanka</h4>
+        <div id="cfTipsContent"></div>
+    </div>
+</main>
+
+<!-- ALL LOGIC — uses localStorage for cost saving, Firebase only for orders -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, getDocs, query, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyB3ShotxQBAXX52W9Z0pxDjU2flZCalEc0",
+    authDomain: "orgoadmin.firebaseapp.com",
+    projectId: "orgoadmin",
+    storageBucket: "orgoadmin.firebasestorage.app",
+    messagingSenderId: "608212207561",
+    appId: "1:608212207561:web:f4e69f27cb6d6c538f8a18",
+    measurementId: "G-3RP3WMZG1Y"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+const LS_KEY = 'orgolanka_costs';
+
+// ── PRODUCTS ──
+const PRODUCTS = [
+    {code:'OH101', name:'Vegan Centella Powder-100g',    cat:'OH', basePrice:890},
+    {code:'OH102', name:'Vegan Beet Powder-100g',        cat:'OH', basePrice:890},
+    {code:'OH103', name:'Vegan Moringa Powder-100g',     cat:'OH', basePrice:890},
+    {code:'OH104', name:'Vegan Carrot Powder-100g',      cat:'OH', basePrice:890},
+    {code:'OH105', name:'Strength Moringa-120 Capsules', cat:'OH', basePrice:1490},
+    {code:'OF201', name:'Vegan Cocoa Verde-100g',        cat:'OF', basePrice:950},
+    {code:'OF202', name:'Ready To Cook Breadfruit-80g',  cat:'OF', basePrice:750},
+    {code:'OF203', name: 'Cergo Organic Baby Cereal-225g',cat: 'OF'             },
+    {code:'OS301', name:'OMAMI Seasoning Powder-100g',   cat:'OS', basePrice:790},
+    {code:'AD-HB01',name:'Special Herbal Bundle',        cat:'AD', basePrice:2200},
+    {code:'AD-NA02',name:'New Arrival Pack',             cat:'AD', basePrice:1800},
+    {code:'AD-SC03',name:'Bestseller Collection',        cat:'AD', basePrice:2500},
+    {code:'AD-FD04',name:'Limited Flash Deal Bundle',    cat:'AD', basePrice:2100},
+];
+const PRODUCT_MAP = {};
+PRODUCTS.forEach(p => { PRODUCT_MAP[p.code] = p; });
+const CAT_COLORS = {OH:'#22c55e', OF:'#3b82f6', OS:'#ef4444', AD:'#ca8a04'};
+
+// ── STATE ──
+let cachedOrders = [], currentAgg = {};
+let bepChartObj = null, costPieObj = null, marginChartObj = null, marketShareChartObj = null, cfBarChartObj = null;
+let fixedCosts = [], varCosts = [], capitalItems = [];
+let rowCounter = 0;
+
+// ── TOAST ──
+function toast(msg, type='success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `toast toast-${type} show`;
+    setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ─────────────────────────────────────────
+//  SAVE COSTS — localStorage
+// ─────────────────────────────────────────
+function saveCosts() {
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Saving…';
+    try {
+        const payload = {
+            fixedCosts: fixedCosts.map(c => ({ label: c.label, val: Number(c.val) || 0 })),
+            varCosts:   varCosts.map(c   => ({ label: c.label, val: Number(c.val) || 0 })),
+            capitalItems: capitalItems.map(c => ({ label: c.label, amount: c.amount, months: c.months })),
+            savedAt: new Date().toISOString()
+        };
+        localStorage.setItem(LS_KEY, JSON.stringify(payload));
+        const ts = new Date().toLocaleString('en-LK');
+        toast('✅ Costs saved successfully!', 'success');
+        document.getElementById('lastSavedNote').textContent = 'Last saved: ' + ts;
+        renderAll();
+    } catch(e) {
+        toast('❌ Save failed: ' + e.message, 'error');
+    }
+    btn.disabled = false;
+    btn.innerHTML = '💾 Save &amp; Update Costs';
+}
+
+// ─────────────────────────────────────────
+//  LOAD COSTS — localStorage
+// ─────────────────────────────────────────
+function loadCosts() {
+    try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        fixedCosts = []; varCosts = []; capitalItems = [];
+        (d.fixedCosts || []).forEach(c => addRow('fixed',    c.label, c.val));
+        (d.varCosts   || []).forEach(c => addRow('variable', c.label, c.val));
+        (d.capitalItems || []).forEach(c => addCapitalItem(c.label, c.amount, c.months));
+        if (d.savedAt) {
+            document.getElementById('lastSavedNote').textContent =
+                'Last saved: ' + new Date(d.savedAt).toLocaleString('en-LK');
+        }
+    } catch(e) {
+        console.error('❌ Load costs error:', e);
+    }
+}
+
+// ─────────────────────────────────────────
+//  COST ROWS
+// ─────────────────────────────────────────
+function addRow(type, label='', val=0) {
+    rowCounter++;
+    const id = `r_${rowCounter}`;
+    const arr = type === 'fixed' ? fixedCosts : varCosts;
+    arr.push({ id, label: String(label), val: parseFloat(val) || 0 });
+
+    const listEl = document.getElementById(type === 'fixed' ? 'fixedCostList' : 'variableCostList');
+    const empty = listEl.querySelector('.empty-costs');
+    if (empty) empty.remove();
+
+    const div = document.createElement('div');
+    div.className = 'cost-item';
+    div.id = 'wrap_' + id;
+
+    const lbl = document.createElement('input');
+    lbl.className = 'cost-item-label';
+    lbl.type = 'text';
+    lbl.placeholder = 'Label (e.g. Rent)';
+    lbl.value = label;
+    lbl.addEventListener('input', () => {
+        const item = arr.find(x => x.id === id);
+        if (item) { item.label = lbl.value; updateTotals(); }
+    });
+
+    const num = document.createElement('input');
+    num.className = 'cost-item-val';
+    num.type = 'number';
+    num.min = '0';
+    num.placeholder = '0';
+    num.value = (parseFloat(val) || '') + '';
+    num.addEventListener('input', () => {
+        const item = arr.find(x => x.id === id);
+        if (item) { item.val = parseFloat(num.value) || 0; updateTotals(); renderAll(); }
+    });
+
+    const unit = document.createElement('span');
+    unit.className = 'cost-unit';
+    unit.textContent = 'Rs.';
+
+    const rmv = document.createElement('button');
+    rmv.className = 'remove-btn';
+    rmv.textContent = '×';
+    rmv.title = 'Remove';
+    rmv.addEventListener('click', () => removeRow(type, id, arr, listEl));
+
+    div.appendChild(lbl); div.appendChild(num); div.appendChild(unit); div.appendChild(rmv);
+    listEl.appendChild(div);
+    updateTotals();
+}
+
+function removeRow(type, id, arr, listEl) {
+    const idx = arr.findIndex(x => x.id === id);
+    if (idx !== -1) arr.splice(idx, 1);
+    document.getElementById('wrap_' + id)?.remove();
+    if (listEl.children.length === 0) {
+        listEl.innerHTML = `<div class="empty-costs"><div class="ec-icon">${type==='fixed'?'🏢':'📦'}</div>No costs yet. Click below to add.</div>`;
+    }
+    updateTotals(); renderAll();
+}
+
+function updateTotals() {
+    document.getElementById('totalFixed').textContent    = 'Rs. ' + getFixedTotal().toLocaleString();
+    document.getElementById('totalVariable').textContent = 'Rs. ' + getVarPerUnit().toLocaleString();
+    document.getElementById('totalCapitalRecovery').textContent = 'Rs. ' + getCapitalMonthly().toLocaleString();
+}
+const getCapitalMonthly = () => capitalItems.reduce((s,c) => s + Math.round((c.amount||0)/(c.months||1)), 0);
+const getFixedTotal     = () => fixedCosts.reduce((s,c) => s + (Number(c.val)||0), 0) + getCapitalMonthly();
+const getVarPerUnit     = () => varCosts.reduce((s,c)   => s + (Number(c.val)||0), 0);
+
+// ─────────────────────────────────────────
+//  CAPITAL RECOVERY
+// ─────────────────────────────────────────
+function addCapitalItem(label='', amount=0, months=12) {
+    if (!label || !amount || !months) return;
+    const id = 'cap_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+    const monthly = Math.round(amount / months);
+    capitalItems.push({ id, label, amount: Number(amount), months: Number(months), monthly });
+
+    const listEl = document.getElementById('capitalItemList');
+    const empty  = listEl.querySelector('.capital-empty');
+    if (empty) empty.remove();
+
+    const div = document.createElement('div');
+    div.className = 'capital-item-row';
+    div.id = 'cap_wrap_' + id;
+    div.innerHTML = `
+        <div class="capital-item-name">💰 ${label}</div>
+        <div class="capital-item-detail">Rs.${Number(amount).toLocaleString()} ÷ ${months}mo = <strong>Rs.${monthly.toLocaleString()}/mo</strong></div>
+        <button class="capital-remove" title="Remove">×</button>`;
+    div.querySelector('.capital-remove').addEventListener('click', () => removeCapitalItem(id));
+    listEl.appendChild(div);
+    updateTotals();
+    renderAll();
+}
+
+function removeCapitalItem(id) {
+    const idx = capitalItems.findIndex(c => c.id === id);
+    if (idx !== -1) capitalItems.splice(idx, 1);
+    document.getElementById('cap_wrap_' + id)?.remove();
+    const listEl = document.getElementById('capitalItemList');
+    if (!listEl.children.length) {
+        listEl.innerHTML = '<div class="capital-empty">No capital items yet. Add your initial investment above.</div>';
+    }
+    updateTotals(); renderAll();
+}
+
+function updateCapitalPreview() {
+    const amount = parseFloat(document.getElementById('capAmount').value) || 0;
+    const months = parseInt(document.getElementById('capMonths').value)   || 0;
+    const preview = document.getElementById('capPreview');
+    if (amount > 0 && months > 0) {
+        const monthly = Math.round(amount / months);
+        document.getElementById('capMonthlyVal').textContent = 'Rs.' + monthly.toLocaleString();
+        document.getElementById('capTotalVal').textContent   = 'Rs.' + amount.toLocaleString();
+        document.getElementById('capPeriodVal').textContent  = months + ' months';
+        preview.style.display = 'block';
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+// ─────────────────────────────────────────
+//  ORDERS
+// ─────────────────────────────────────────
+async function fetchOrders() {
+    const q = query(collection(db, 'orders'), orderBy('orderDate', 'desc'));
+    const snap = await getDocs(q);
+    cachedOrders = snap.docs.map(d => ({ _id: d.id, ...d.data() }));
+    return cachedOrders;
+}
+function getAllMonths(orders) {
+    const set = new Set();
+    orders.forEach(o => {
+        const d = new Date(o.orderDate);
+        if (!isNaN(d)) set.add(d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'));
+    });
+    return [...set].sort().reverse();
+}
+function labelMonth(ym) {
+    const [y,m] = ym.split('-');
+    return new Date(+y,+m-1,1).toLocaleDateString('en-LK',{month:'long',year:'numeric'});
+}
+function ordersForMonth(orders, ym) {
+    return orders.filter(o => {
+        const d = new Date(o.orderDate); if (isNaN(d)) return false;
+        return (d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')) === ym;
+    });
+}
+function buildMonthSelect(orders) {
+    const sel = document.getElementById('monthSelect');
+    const months = getAllMonths(orders);
+    sel.innerHTML = '<option value="all">All Time</option>' +
+        months.map(m => `<option value="${m}">${labelMonth(m)}</option>`).join('');
+    if (months.length) sel.value = months[0];
+}
+function aggregateByCode(orders) {
+    const agg = {};
+    PRODUCTS.forEach(p => { agg[p.code] = {qty:0, revenue:0}; });
+    orders.forEach(o => {
+        (o.items||[]).forEach(item => {
+            const code = item.code;
+            if (!agg[code]) agg[code] = {qty:0, revenue:0};
+            agg[code].qty     += (item.qty   || 1);
+            agg[code].revenue += (item.price || 0) * (item.qty || 1);
+        });
+    });
+    return agg;
+}
+
+// ── Load retail revenue from Firestore ──
+let _cachedRetailData = null;
+async function fetchRetailData() {
+    _cachedRetailData = null;
+    try {
+        const snap = await getDoc(doc(db, 'orders', 'retail-export'));
+        _cachedRetailData = (snap && snap.exists()) ? snap.data() : { shops: [] };
+    } catch(e) { console.warn('Retail fetch failed:', e); _cachedRetailData = { shops: [] }; }
+    return _cachedRetailData;
+}
+function getRetailNetRevenue() {
+    const ym = document.getElementById('monthSelect').value;
+    const d = _cachedRetailData || { shops: [] };
+    let shops;
+    if (ym === 'all') shops = d.shops || [];
+    else if (d.monthlyData && d.monthlyData[ym]) shops = d.monthlyData[ym];
+    else shops = [];
+    const total = shops.reduce((s,sh) => s + (sh.net||0), 0);
+    return { total, shops, updatedAt: d.updatedAt };
+}
+
+// ── Load outlet revenue from Firestore ──
+let _cachedOutletData = null;
+async function fetchOutletData() {
+    _cachedOutletData = null;
+    try {
+        const snap = await getDoc(doc(db, 'orders', 'outlet-export'));
+        _cachedOutletData = (snap && snap.exists()) ? snap.data() : { monthlyData: {} };
+    } catch(e) { console.warn('Outlet fetch failed:', e); _cachedOutletData = { monthlyData: {} }; }
+    return _cachedOutletData;
+}
+function getOutletRevenue() {
+    const ym = document.getElementById('monthSelect').value;
+    const d = _cachedOutletData || { monthlyData: {} };
+    const md = d.monthlyData || {};
+    let products = [];
+    if (ym === 'all') {
+        Object.values(md).forEach(entry => { (entry.products||[]).forEach(p => products.push(p)); });
+    } else if (md[ym]) {
+        products = md[ym].products || [];
+    }
+    const total = products.reduce((s,p) => s + (p.revenue||0), 0);
+    const units  = products.reduce((s,p) => s + (p.qty||0), 0);
+    return { total, units };
+}
+
+// ── Total units across ALL channels ──
+function getTotalUnits(onlineAgg) {
+    const onlineUnits  = Object.values(onlineAgg).reduce((s,v) => s + v.qty, 0);
+    const retailData   = getRetailNetRevenue();
+    const retailUnits  = retailData.shops.reduce((s,sh) => s + (sh.items||[]).reduce((ss,i) => ss + (i.sold||0), 0), 0);
+    const outletUnits  = getOutletRevenue().units;
+    return onlineUnits + retailUnits + outletUnits;
+}
+
+// ── Combined aggregation across ALL channels (mirrors analysis.html combined table) ──
+function getCombinedAgg(onlineAgg) {
+    const combined = {};
+    PRODUCTS.forEach(p => { combined[p.code] = { qty: 0, revenue: 0 }; });
+
+    // 1. Online orders
+    Object.entries(onlineAgg).forEach(([code, d]) => {
+        if (!combined[code]) combined[code] = { qty: 0, revenue: 0 };
+        combined[code].qty     += d.qty     || 0;
+        combined[code].revenue += d.revenue || 0;
+    });
+
+    // 2. Retail shops
+    const retailData = getRetailNetRevenue();
+    retailData.shops.forEach(sh => {
+        (sh.items || []).forEach(item => {
+            if (!combined[item.code]) combined[item.code] = { qty: 0, revenue: 0 };
+            combined[item.code].qty     += item.sold    || 0;
+            combined[item.code].revenue += item.revenue || 0;
+        });
+    });
+
+    // 3. Outlet
+    const ym = document.getElementById('monthSelect').value;
+    const od = _cachedOutletData || { monthlyData: {} };
+    const md = od.monthlyData || {};
+    let outletProducts = [];
+    if (ym === 'all') {
+        Object.values(md).forEach(entry => { (entry.products||[]).forEach(p => outletProducts.push(p)); });
+    } else if (md[ym]) {
+        outletProducts = md[ym].products || [];
+    }
+    outletProducts.forEach(p => {
+        if (!combined[p.code]) combined[p.code] = { qty: 0, revenue: 0 };
+        combined[p.code].qty     += p.qty     || 0;
+        combined[p.code].revenue += p.revenue || 0;
+    });
+
+    return combined;
+}
+
+// ─────────────────────────────────────────
+//  RENDER STATS
+// ─────────────────────────────────────────
+function renderStats(agg) {
+    const onlineRev = Object.values(agg).reduce((s,v)=>s+v.revenue,0);
+    const retailData = getRetailNetRevenue();
+    const retailNet = retailData.total;
+    const outletData = getOutletRevenue();
+    const outletRev = outletData.total;
+    const rev = onlineRev + retailNet + outletRev;
+    const qty = getTotalUnits(agg);
+    const fc = getFixedTotal(), vc = getVarPerUnit()*qty;
+    const tc = fc+vc, profit = rev-tc;
+    const margin = rev>0 ? Math.round((profit/rev)*100) : 0;
+    const stats = [
+        {label:'Online Revenue',     val:'Rs.'+onlineRev.toLocaleString(),                              icon:'🛒', accent:'#22c55e'},
+        {label:'Retail Net Revenue', val:'Rs.'+retailNet.toLocaleString(),                              icon:'🏪', accent:'#14b8a6'},
+        {label:'Outlet Revenue',     val:'Rs.'+outletRev.toLocaleString(),                              icon:'🏬', accent:'#3b82f6'},
+        {label:'Total Revenue',      val:'Rs.'+rev.toLocaleString(),                                    icon:'💰', accent:'#166534'},
+        {label:'Fixed Costs',        val:'Rs.'+fc.toLocaleString(),                                     icon:'🏢', accent:'#3b82f6'},
+        {label:'Variable Costs',     val:'Rs.'+vc.toLocaleString(),                                     icon:'📦', accent:'#f97316'},
+        {label:'Net Profit/Loss',    val:'Rs.'+Math.abs(profit).toLocaleString()+(profit<0?' 📉':' 📈'), icon:profit>=0?'📈':'📉', accent:profit>=0?'#22c55e':'#dc2626'},
+        {label:'Profit Margin',      val:margin+'%',                                                    icon:'🎯', accent:margin>0?'#22c55e':'#dc2626'},
+    ];
+    document.getElementById('statsRow').innerHTML = stats.map(s =>
+        `<div class="mini-stat" style="--accent-color:${s.accent}">
+            <div class="s-label">${s.label}</div>
+            <div class="s-val">${s.val}</div>
+            <div class="s-icon">${s.icon}</div>
+        </div>`
+    ).join('');
+}
+
+// ─────────────────────────────────────────
+//  RENDER P&L
+// ─────────────────────────────────────────
+function renderPnL(agg) {
+    const onlineRev = Object.values(agg).reduce((s,v)=>s+v.revenue,0);
+    const retailData = getRetailNetRevenue();
+    const retailNet = retailData.total;
+    const outletData = getOutletRevenue();
+    const outletRev = outletData.total;
+    const rev = onlineRev + retailNet + outletRev;
+    const qty = getTotalUnits(agg);
+    const fc=getFixedTotal(), vc=getVarPerUnit()*qty;
+    const gross=rev-vc, net=gross-fc;
+    const cl = v => v>=0?'pnl-positive':'pnl-negative';
+    const fmt = v => (v<0?'− ':'+ ')+'Rs. '+Math.abs(v).toLocaleString();
+
+    // Retail shop breakdown rows
+    const retailRows = retailData.shops.length ? retailData.shops.map(sh =>
+        `<div class="pnl-row" style="padding-left:18px;opacity:0.85">
+            <span class="pnl-label" style="font-size:12px">🏪 ${sh.name} <span style="font-size:10px;background:#d1fae5;color:#065f46;padding:1px 7px;border-radius:50px;margin-left:4px">${sh.type}</span></span>
+            <span class="pnl-val" style="font-size:14px;color:${sh.net>=0?'#16a34a':'#dc2626'}">${sh.net>=0?'+ ':'− '}Rs. ${Math.abs(sh.net).toLocaleString()}</span>
+        </div>`).join('') : '<div style="padding-left:18px;font-size:12px;color:var(--text-muted)">No retail shops connected yet.</div>';
+
+    document.getElementById('pnlSummary').innerHTML = `
+        <div class="pnl-row"><span class="pnl-label">🛒 Online Sales Revenue</span><span class="pnl-val pnl-positive">Rs. ${onlineRev.toLocaleString()}</span></div>
+        <div class="pnl-row"><span class="pnl-label">🏪 Retail Net Revenue (${retailData.shops.length} shop${retailData.shops.length!==1?'s':''})</span><span class="pnl-val" style="color:#0d9488">Rs. ${retailNet.toLocaleString()}</span></div>
+        ${retailRows}
+        <div class="pnl-row"><span class="pnl-label">🏬 Outlet Revenue</span><span class="pnl-val" style="color:#3b82f6">Rs. ${outletRev.toLocaleString()}</span></div>
+        <div class="pnl-row" style="border-top:2px solid rgba(34,197,94,0.15);margin-top:4px;padding-top:10px"><span class="pnl-label" style="font-weight:700">💰 Combined Total Revenue</span><span class="pnl-val pnl-positive" style="font-size:22px">Rs. ${rev.toLocaleString()}</span></div>
+        <div class="pnl-row"><span class="pnl-label">📦 Variable Costs (${qty} units × Rs.${getVarPerUnit().toLocaleString()})</span><span class="pnl-val pnl-negative">− Rs. ${vc.toLocaleString()}</span></div>
+        <hr class="pnl-divider">
+        <div class="pnl-row"><span class="pnl-label" style="font-weight:700;">Gross Profit</span><span class="pnl-val ${cl(gross)}">${fmt(gross)}</span></div>
+        <div class="pnl-row"><span class="pnl-label">🏢 Fixed Costs</span><span class="pnl-val pnl-negative">− Rs. ${fc.toLocaleString()}</span></div>
+        <hr class="pnl-divider">
+        <div class="pnl-row"><span class="pnl-label" style="font-weight:800;font-size:15px;">Net Profit / Loss</span><span class="pnl-val ${cl(net)}" style="font-size:28px;">${fmt(net)}</span></div>`;
+}
+
+// ─────────────────────────────────────────
+//  RENDER COST PIE
+// ─────────────────────────────────────────
+function renderCostPie(agg) {
+    const qty=getTotalUnits(agg);
+    const fc=getFixedTotal(), vc=getVarPerUnit()*qty;
+    if (costPieObj) costPieObj.destroy();
+    costPieObj = new Chart(document.getElementById('costPieChart'), {
+        type:'doughnut',
+        data:{labels:['Fixed Costs','Variable Costs'],
+              datasets:[{data:[fc,vc],backgroundColor:['#3b82f6cc','#f97316cc'],borderColor:['#3b82f6','#f97316'],borderWidth:2,hoverOffset:8}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+            plugins:{legend:{position:'bottom',labels:{font:{family:'DM Sans',size:12},color:'#14532d',padding:14}},
+                     tooltip:{callbacks:{label:ctx=>`${ctx.label}: Rs. ${ctx.parsed.toLocaleString()}`}}}}
+    });
+}
+
+// ─────────────────────────────────────────
+//  RENDER BEP
+// ─────────────────────────────────────────
+function renderBEP() {
+    const code=document.getElementById('bepProductSelect').value;
+    const priceOvr=parseFloat(document.getElementById('bepPriceOverride').value)||0;
+    const fc=getFixedTotal(), vc=getVarPerUnit();
+    // Use combined all-channel aggregation
+    const combAgg = getCombinedAgg(currentAgg);
+    let price, pName;
+    if (code==='ALL') {
+        const totR = Object.values(combAgg).reduce((s,v)=>s+v.revenue,0);
+        const totQ = Object.values(combAgg).reduce((s,v)=>s+v.qty,0);
+        price = priceOvr || (totQ>0 ? Math.round(totR/totQ) : 890);
+        pName = 'All Products (Blended) — All Channels';
+    } else {
+        const p=PRODUCT_MAP[code], d=combAgg[code]||{qty:0,revenue:0};
+        price = priceOvr || (d.qty>0 ? Math.round(d.revenue/d.qty) : p.basePrice);
+        pName = p ? p.name : code;
+    }
+    const cm=price-vc;
+    const bepQty = cm>0 ? Math.ceil(fc/cm) : null;
+    const sold = code==='ALL'
+        ? Object.values(combAgg).reduce((s,v)=>s+v.qty,0)
+        : (combAgg[code]||{qty:0}).qty;
+
+    document.getElementById('bepProductName').textContent = '🎯 '+pName;
+    document.getElementById('bepQtyDisplay').textContent  = bepQty!==null ? bepQty.toLocaleString() : '∞';
+
+    if (fc===0&&vc===0) {
+        document.getElementById('bepMessage').innerHTML = '⚠️ Add your costs above and click <strong>Save & Update Costs</strong>.';
+    } else if (bepQty===null) {
+        document.getElementById('bepMessage').innerHTML = '⚠️ Selling price must be higher than variable cost per unit.';
+    } else if (sold>=bepQty) {
+        document.getElementById('bepMessage').innerHTML = `✅ <strong>${pName}</strong> needs <strong>${bepQty.toLocaleString()} units</strong> to break even. Sold <strong>${sold}</strong> across all channels — <strong>profitable!</strong>`;
+    } else {
+        document.getElementById('bepMessage').innerHTML = `⚠️ <strong>${pName}</strong> needs <strong>${bepQty.toLocaleString()} units</strong> to break even. Sold <strong>${sold}</strong> across all channels — need <strong>${bepQty-sold} more</strong>.`;
+    }
+    document.getElementById('bepFormula').innerHTML =
+        `BEP = Rs.${fc.toLocaleString()} ÷ (Rs.${price.toLocaleString()} − Rs.${vc.toLocaleString()}) = <strong>${bepQty!==null?bepQty.toLocaleString()+' units':'∞'}</strong>`;
+    document.getElementById('bepChartSubtitle').textContent =
+        `${pName} — blended price Rs.${price.toLocaleString()} | variable Rs.${vc.toLocaleString()}/unit | fixed Rs.${fc.toLocaleString()}`;
+    renderBEPChart(price,vc,fc,bepQty,sold);
+}
+
+function renderBEPChart(price,vc,fc,bepQty,sold) {
+    const maxQ = bepQty ? Math.max(bepQty*2,sold*1.5,20) : Math.max(sold*2,50);
+    const step = Math.max(1,Math.ceil(maxQ/40));
+    const labels=[],costD=[],revD=[];
+    for (let q=0;q<=maxQ;q+=step){ labels.push(q); costD.push(fc+vc*q); revD.push(price*q); }
+    if (bepChartObj) bepChartObj.destroy();
+    bepChartObj = new Chart(document.getElementById('bepChart'),{
+        type:'line',
+        data:{labels,datasets:[
+            {label:'Total Revenue',data:revD,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.08)',borderWidth:3,fill:false,tension:0,pointRadius:0,pointHoverRadius:5},
+            {label:'Total Cost',data:costD,borderColor:'#dc2626',backgroundColor:'rgba(220,38,38,0.07)',borderWidth:3,fill:true,tension:0,pointRadius:0,pointHoverRadius:5},
+            {label:'Fixed Costs',data:labels.map(()=>fc),borderColor:'#3b82f6',backgroundColor:'transparent',borderWidth:2,borderDash:[8,4],fill:false,tension:0,pointRadius:0},
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+            plugins:{legend:{position:'top',labels:{font:{family:'DM Sans',size:12},color:'#14532d',padding:16}},
+                     tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: Rs. ${ctx.parsed.y.toLocaleString()}`}}},
+            scales:{
+                x:{title:{display:true,text:'Units Sold',color:'#4b7a5e',font:{family:'DM Sans',size:12}},grid:{color:'rgba(34,197,94,0.06)'},ticks:{font:{family:'DM Sans',size:11},color:'#4b7a5e'}},
+                y:{title:{display:true,text:'Rs. Amount',color:'#4b7a5e',font:{family:'DM Sans',size:12}},grid:{color:'rgba(34,197,94,0.08)'},ticks:{font:{family:'DM Sans',size:11},color:'#4b7a5e',callback:v=>'Rs.'+v.toLocaleString()}}
+            }
+        }
+    });
+}
+
+// ─────────────────────────────────────────
+//  RENDER BEP TABLE
+// ─────────────────────────────────────────
+function renderBEPTable(agg) {
+    const fc=getFixedTotal(), vc=getVarPerUnit();
+    // Use combined all-channel data — same as "Product Breakdown — All Channels" in analysis.html
+    const combAgg = getCombinedAgg(agg);
+    const totR = Object.values(combAgg).reduce((s,v)=>s+v.revenue,0);
+
+    const rows=PRODUCTS.map(p=>{
+        const d=combAgg[p.code]||{qty:0,revenue:0};
+        const revShare=totR>0?d.revenue/totR:1/PRODUCTS.length;
+        const allocFixed=fc*revShare;
+        const avgPrice=d.qty>0?d.revenue/d.qty:p.basePrice;
+        const cm=avgPrice-vc;
+        const bepQty=cm>0?Math.ceil(allocFixed/cm):null;
+        // Channel breakdown for tooltip info
+        const onlineD = agg[p.code]||{qty:0,revenue:0};
+        const retailShops = getRetailNetRevenue().shops;
+        const retailQty = retailShops.reduce((s,sh)=>s+(sh.items||[]).filter(i=>i.code===p.code).reduce((ss,i)=>ss+(i.sold||0),0),0);
+        const outletQty = d.qty - onlineD.qty - retailQty;
+        return{...p,...d,avgPrice:Math.round(avgPrice),cm:Math.round(cm),bepQty,allocFixed:Math.round(allocFixed),
+               onlineQty:onlineD.qty, retailQty, outletQty:Math.max(0,outletQty)};
+    }).filter(r=>r.qty>0||r.bepQty!==null).sort((a,b)=>b.revenue-a.revenue);
+
+    if (!rows.length){
+        document.getElementById('bepTableWrap').innerHTML='<div class="loading" style="padding:40px 0;">No product data for this period.</div>';
+        return;
+    }
+    const maxCM=Math.max(...rows.map(r=>Math.abs(r.cm)),1);
+    document.getElementById('bepTableWrap').innerHTML=`
+        <div style="font-size:11px;color:var(--text-muted);padding:12px 18px 0;display:flex;align-items:center;gap:8px;">
+            <span style="background:#f0fdf4;border:1px solid rgba(34,197,94,0.2);border-radius:50px;padding:3px 10px;font-weight:700;">📊 Based on all-channel sales: Online + Retail + Outlet</span>
+        </div>
+        <table class="bep-table">
+            <thead><tr><th>Code</th><th>Product</th><th>Total Sold</th><th>🛒 Online</th><th>🏪 Retail</th><th>🏬 Outlet</th><th>Avg Price</th><th>CM/Unit</th><th>Alloc. Fixed</th><th>BEP Qty</th><th>Status</th></tr></thead>
+            <tbody>${rows.map(r=>{
+                let st;
+                if(r.bepQty===null) st=`<span class="status-pill status-below">⚠️ No Margin</span>`;
+                else if(r.qty>=r.bepQty) st=`<span class="status-pill status-above">✓ Above BEP</span>`;
+                else if(r.qty>0) st=`<span class="status-pill status-below">↑ ${r.bepQty-r.qty} more</span>`;
+                else st=`<span class="status-pill status-at">No sales yet</span>`;
+                const bw=Math.min(Math.abs(r.cm)/maxCM*100,100);
+                return`<tr>
+                    <td><span style="display:inline-block;padding:3px 9px;background:var(--green-pale);border:1px solid rgba(34,197,94,0.25);border-radius:6px;font-size:11px;font-weight:700;color:var(--green-mid);letter-spacing:0.5px;white-space:nowrap;">${r.code}</span></td>
+                    <td style="font-weight:600;font-size:13px;">${r.name}</td>
+                    <td style="font-weight:800;font-size:15px;color:var(--green-deep);">${r.qty}</td>
+                    <td style="font-size:12px;color:#4b7a5e;">${r.onlineQty}</td>
+                    <td style="font-size:12px;color:#166534;">${r.retailQty}</td>
+                    <td style="font-size:12px;color:#1e40af;">${r.outletQty}</td>
+                    <td>Rs.${r.avgPrice.toLocaleString()}</td>
+                    <td><span style="font-weight:700;color:${r.cm>=0?'#16a34a':'#dc2626'};">Rs.${r.cm.toLocaleString()}</span>
+                        <div class="margin-bar-bg" style="margin-top:5px;"><div class="margin-bar-fill ${r.cm>=0?'margin-positive':'margin-negative'}" style="width:${bw}%"></div></div></td>
+                    <td>Rs.${r.allocFixed.toLocaleString()}</td>
+                    <td style="font-weight:800;font-size:16px;color:var(--green-deep);">${r.bepQty!==null?r.bepQty.toLocaleString():'∞'}</td>
+                    <td>${st}</td>
+                </tr>`;
+            }).join('')}</tbody>
+        </table>`;
+}
+
+// ─────────────────────────────────────────
+//  RENDER MARGIN CHART
+// ─────────────────────────────────────────
+function renderMarginChart(agg) {
+    const vc=getVarPerUnit();
+    const combAgg = getCombinedAgg(agg);
+    const rows=PRODUCTS.map(p=>{
+        const d=combAgg[p.code]||{qty:0,revenue:0};
+        const avg=d.qty>0?d.revenue/d.qty:p.basePrice;
+        return{name:p.name.length>24?p.name.substring(0,22)+'…':p.name,cm:Math.round(avg-vc),cat:p.cat,qty:d.qty};
+    }).filter(r=>r.qty>0).sort((a,b)=>b.cm-a.cm);
+    if (marginChartObj) marginChartObj.destroy();
+    marginChartObj=new Chart(document.getElementById('marginChart'),{
+        type:'bar',
+        data:{labels:rows.map(r=>r.name),datasets:[{label:'Contribution Margin (Rs.)',data:rows.map(r=>r.cm),
+            backgroundColor:rows.map(r=>r.cm>=0?CAT_COLORS[r.cat]+'cc':'#dc2626cc'),
+            borderColor:rows.map(r=>r.cm>=0?CAT_COLORS[r.cat]:'#dc2626'),borderWidth:2,borderRadius:8}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`CM: Rs. ${ctx.parsed.y.toLocaleString()} per unit`}}},
+            scales:{x:{grid:{color:'rgba(34,197,94,0.05)'},ticks:{font:{family:'DM Sans',size:11},color:'#4b7a5e',maxRotation:35}},
+                    y:{grid:{color:'rgba(34,197,94,0.08)'},ticks:{font:{family:'DM Sans',size:11},color:'#4b7a5e',callback:v=>'Rs.'+v.toLocaleString()}}}}
+    });
+}
+
+// ─────────────────────────────────────────
+//  RENDER REVENUE & MARKET SHARE
+// ─────────────────────────────────────────
+function renderRevenue(agg) {
+    const CAT_NAMES = {OH:'Organic Herbs', OF:'Organic Food', OS:'Organic Spice', AD:'Add-ons'};
+    const onlineR = Object.values(agg).reduce((s,v)=>s+v.revenue,0);
+    const retailData = getRetailNetRevenue();
+    const retailNet = retailData.total;
+    const outletRev = getOutletRevenue().total;
+    const totR = onlineR + retailNet + outletRev;
+    const rows = PRODUCTS.map(p => {
+        const d = agg[p.code]||{qty:0,revenue:0};
+        return {...p,...d, share: totR>0 ? (d.revenue/totR*100) : 0};
+    }).filter(r=>r.qty>0).sort((a,b)=>b.revenue-a.revenue);
+
+    // top banner
+    const top = rows[0];
+    document.getElementById('revTopProduct').textContent  = top ? top.name.split('-')[0].trim() : '—';
+    document.getElementById('revTopShare').textContent    = top ? top.share.toFixed(1)+'%' : '—';
+    document.getElementById('revTotalProducts').textContent = rows.length;
+    // top category
+    const catRev = {};
+    rows.forEach(r=>{ catRev[r.cat]=(catRev[r.cat]||0)+r.revenue; });
+    const topCat = Object.entries(catRev).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById('revTopCategory').textContent = topCat ? (CAT_NAMES[topCat[0]]||topCat[0]) : '—';
+
+    // table
+    if (!rows.length) {
+        document.getElementById('revTableWrap').innerHTML = '<div class="loading" style="padding:32px 0;">No sales data for this period.</div>';
+    } else {
+        document.getElementById('revTableWrap').innerHTML = `
+        <table class="rev-table">
+            <thead><tr><th>Code</th><th>Product</th><th>Units</th><th>Revenue</th><th>Share</th></tr></thead>
+            <tbody>${rows.map(r=>`<tr>
+                <td><span style="display:inline-block;padding:3px 9px;background:var(--green-pale);border:1px solid rgba(34,197,94,0.25);border-radius:6px;font-size:11px;font-weight:700;color:var(--green-mid);letter-spacing:0.5px;white-space:nowrap;">${r.code}</span></td>
+                <td style="font-weight:600;max-width:180px;">
+                    <span class="cat-dot" style="background:${CAT_COLORS[r.cat]};"></span>${r.name}
+                </td>
+                <td style="font-weight:700;">${r.qty}</td>
+                <td style="font-family:'DM Serif Display',serif;color:var(--green-deep);">Rs.${r.revenue.toLocaleString()}</td>
+                <td style="min-width:100px;">
+                    <span style="font-weight:700;font-size:12px;color:var(--green-mid);">${r.share.toFixed(1)}%</span>
+                    <div class="share-bar-bg"><div class="share-bar-fill" style="width:${r.share}%;background:${CAT_COLORS[r.cat]}cc;"></div></div>
+                </td>
+            </tr>`).join('')}</tbody>
+        </table>`;
+    }
+
+    // donut chart
+    if (marketShareChartObj) marketShareChartObj.destroy();
+    const top8 = rows.slice(0,8);
+    const otherRev = rows.slice(8).reduce((s,r)=>s+r.revenue,0);
+    const labels = top8.map(r=>r.name.length>20?r.name.substring(0,18)+'…':r.name);
+    const data   = top8.map(r=>r.revenue);
+    const colors = top8.map(r=>CAT_COLORS[r.cat]+'cc');
+    if (otherRev>0){ labels.push('Others'); data.push(otherRev); colors.push('#94a3b8cc'); }
+    marketShareChartObj = new Chart(document.getElementById('marketShareChart'),{
+        type:'doughnut',
+        data:{labels, datasets:[{data, backgroundColor:colors, borderColor:colors.map(c=>c.replace('cc','ff')), borderWidth:2, hoverOffset:10}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'55%',
+            plugins:{legend:{position:'bottom',labels:{font:{family:'DM Sans',size:11},color:'#14532d',padding:10,boxWidth:12}},
+                     tooltip:{callbacks:{label:ctx=>`Rs.${ctx.parsed.toLocaleString()} (${(ctx.parsed/totR*100).toFixed(1)}%)`}}}}
+    });
+}
+
+// ─────────────────────────────────────────
+//  RENDER CASH FLOW
+// ─────────────────────────────────────────
+function renderCashFlow(agg) {
+    const onlineR = Object.values(agg).reduce((s,v)=>s+v.revenue,0);
+    const retailNet = getRetailNetRevenue().total;
+    const outletRev = getOutletRevenue().total;
+    const totR  = onlineR + retailNet + outletRev;
+    const totQ  = getTotalUnits(agg);
+    const fc    = getFixedTotal();
+    const vcTotal = getVarPerUnit() * totQ;
+    const totalCosts = fc + vcTotal;
+    const netCF = totR - totalCosts;
+    const grossProfit = totR - vcTotal;
+    const cfRatio = totalCosts > 0 ? (totR/totalCosts*100).toFixed(0) : 0;
+    const burnRate = fc; // monthly fixed burn
+    const runway   = netCF > 0 ? null : (totR > 0 ? Math.round(totR / burnRate * 30) : 0); // days if negative
+
+    // alert
+    let alertHtml = '';
+    if (fc === 0 && vcTotal === 0) {
+        alertHtml = `<div class="cf-alert cf-alert-yellow"><span style="font-size:18px;">⚠️</span><div>Add your costs above to see accurate cash flow analysis.</div></div>`;
+    } else if (netCF >= 0) {
+        alertHtml = `<div class="cf-alert cf-alert-green"><span style="font-size:18px;">✅</span><div><strong>Positive cash flow!</strong> You're generating Rs.${netCF.toLocaleString()} more than you spend. Keep growing your top products.</div></div>`;
+    } else {
+        alertHtml = `<div class="cf-alert cf-alert-red"><span style="font-size:18px;">🔴</span><div><strong>Negative cash flow.</strong> Spending Rs.${Math.abs(netCF).toLocaleString()} more than you earn. Focus on high-margin products and reduce fixed costs.</div></div>`;
+    }
+    document.getElementById('cfAlertWrap').innerHTML = alertHtml;
+
+    // KPI cards
+    const cards = [
+        {label:'Total Inflow',     val:'Rs.'+totR.toLocaleString(),            sub:'Revenue collected',         icon:'💰', accent:'#22c55e'},
+        {label:'Total Outflow',    val:'Rs.'+totalCosts.toLocaleString(),       sub:`Fixed Rs.${fc.toLocaleString()} + Var Rs.${vcTotal.toLocaleString()}`, icon:'📤', accent:'#dc2626'},
+        {label:'Net Cash Flow',    val:'Rs.'+Math.abs(netCF).toLocaleString()+(netCF<0?' ↓':' ↑'), sub:netCF>=0?'Surplus':'Deficit', icon:netCF>=0?'📈':'📉', accent:netCF>=0?'#22c55e':'#dc2626'},
+        {label:'Gross Profit',     val:'Rs.'+Math.abs(grossProfit).toLocaleString(), sub:'After variable costs only', icon:'💵', accent:'#3b82f6'},
+        {label:'Cost Coverage',    val:cfRatio+'%',                            sub:'Revenue covers this % of costs', icon:'🛡️', accent:cfRatio>=100?'#22c55e':'#f97316'},
+        {label:'Monthly Fixed Burn', val:'Rs.'+burnRate.toLocaleString(),      sub:'Fixed cost per month',     icon:'🔥', accent:'#f97316'},
+    ];
+    document.getElementById('cfGrid').innerHTML = cards.map(c=>`
+        <div class="cf-card" style="--cf-accent:${c.accent}">
+            <div class="cf-label">${c.label}</div>
+            <div class="cf-val" style="color:${c.accent==='#dc2626'||c.accent==='#f97316'?c.accent:'var(--green-deep)'};">${c.val}</div>
+            <div class="cf-sub">${c.sub}</div>
+            <div class="cf-icon">${c.icon}</div>
+        </div>`).join('');
+
+    // runway bars
+    const coverPct = Math.min(cfRatio, 100);
+    const vcPct    = totalCosts>0 ? Math.min(vcTotal/totalCosts*100,100) : 0;
+    const fcPct    = totalCosts>0 ? Math.min(fc/totalCosts*100,100) : 0;
+    document.getElementById('cfRunwayContent').innerHTML = `
+        <div class="runway-bar-wrap">
+            <span style="font-size:12px;color:var(--text-muted);min-width:130px;">Revenue covers costs</span>
+            <div class="runway-bar-bg"><div class="runway-bar-fill" style="width:${coverPct}%;background:${Number(cfRatio)>=100?'linear-gradient(90deg,#22c55e,#16a34a)':'linear-gradient(90deg,#f97316,#dc2626)'};"></div></div>
+            <span class="runway-label">${cfRatio}% covered</span>
+        </div>
+        <div class="runway-bar-wrap">
+            <span style="font-size:12px;color:var(--text-muted);min-width:130px;">Variable cost share</span>
+            <div class="runway-bar-bg"><div class="runway-bar-fill" style="width:${vcPct}%;background:linear-gradient(90deg,#f97316cc,#f97316);"></div></div>
+            <span class="runway-label">${vcPct.toFixed(0)}% of costs</span>
+        </div>
+        <div class="runway-bar-wrap">
+            <span style="font-size:12px;color:var(--text-muted);min-width:130px;">Fixed cost share</span>
+            <div class="runway-bar-bg"><div class="runway-bar-fill" style="width:${fcPct}%;background:linear-gradient(90deg,#3b82f6cc,#3b82f6);"></div></div>
+            <span class="runway-label">${fcPct.toFixed(0)}% of costs</span>
+        </div>
+        ${runway!==null ? `<div style="margin-top:10px;padding:10px 14px;background:#fef2f2;border-radius:10px;font-size:13px;color:#991b1b;"><strong>⚠️ Estimated runway:</strong> At current revenue rate, you can cover ~${runway} days of fixed costs.</div>` : ''}
+    `;
+
+    // product cash contribution table — uses combined all-channel data
+    const vc = getVarPerUnit();
+    const combAggCF = getCombinedAgg(agg);
+    const rows = PRODUCTS.map(p=>{
+        const d = combAggCF[p.code]||{qty:0,revenue:0};
+        const avgP = d.qty>0?d.revenue/d.qty:p.basePrice;
+        const cm = avgP - vc;
+        const totalCM = cm * d.qty;
+        return {...p,...d, avgP:Math.round(avgP), cm:Math.round(cm), totalCM:Math.round(totalCM)};
+    }).filter(r=>r.qty>0).sort((a,b)=>b.totalCM-a.totalCM);
+    const maxTCM = Math.max(...rows.map(r=>Math.abs(r.totalCM)),1);
+    document.getElementById('cfProductTable').innerHTML = rows.length ? `
+        <table class="rev-table">
+            <thead><tr><th>Code</th><th>Product</th><th>Units</th><th>CM/Unit</th><th>Total CM</th></tr></thead>
+            <tbody>${rows.map(r=>`<tr>
+                <td><span style="display:inline-block;padding:3px 9px;background:var(--green-pale);border:1px solid rgba(34,197,94,0.25);border-radius:6px;font-size:11px;font-weight:700;color:var(--green-mid);letter-spacing:0.5px;white-space:nowrap;">${r.code}</span></td>
+                <td style="font-weight:600;"><span class="cat-dot" style="background:${CAT_COLORS[r.cat]};"></span>${r.name.length>22?r.name.substring(0,20)+'…':r.name}</td>
+                <td>${r.qty}</td>
+                <td style="color:${r.cm>=0?'#16a34a':'#dc2626'};font-weight:700;">Rs.${r.cm.toLocaleString()}</td>
+                <td>
+                    <span style="font-weight:800;font-family:'DM Serif Display',serif;color:${r.totalCM>=0?'var(--green-deep)':'#dc2626'};">Rs.${Math.abs(r.totalCM).toLocaleString()}</span>
+                    <div class="share-bar-bg"><div class="share-bar-fill" style="width:${Math.abs(r.totalCM)/maxTCM*100}%;background:${r.totalCM>=0?CAT_COLORS[r.cat]+'cc':'#dc2626cc'};"></div></div>
+                </td>
+            </tr>`).join('')}</tbody>
+        </table>` : '<div class="loading" style="padding:32px 0;">No data.</div>';
+
+    // bar chart
+    if (cfBarChartObj) cfBarChartObj.destroy();
+    cfBarChartObj = new Chart(document.getElementById('cfBarChart'),{
+        type:'bar',
+        data:{
+            labels:['Revenue','Variable Costs','Fixed Costs','Gross Profit','Net Cash Flow'],
+            datasets:[{
+                label:'Rs. Amount',
+                data:[totR, vcTotal, fc, grossProfit, netCF],
+                backgroundColor:['#22c55ecc','#f97316cc','#3b82f6cc', grossProfit>=0?'#22c55e88':'#dc262688', netCF>=0?'#22c55ecc':'#dc2626cc'],
+                borderColor:['#22c55e','#f97316','#3b82f6', grossProfit>=0?'#22c55e':'#dc2626', netCF>=0?'#22c55e':'#dc2626'],
+                borderWidth:2, borderRadius:8
+            }]
+        },
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+            tooltip:{callbacks:{label:ctx=>`Rs. ${ctx.parsed.y.toLocaleString()}`}}},
+            scales:{x:{grid:{display:false},ticks:{font:{family:'DM Sans',size:11},color:'#4b7a5e'}},
+                    y:{grid:{color:'rgba(34,197,94,0.08)'},ticks:{font:{family:'DM Sans',size:11},color:'#4b7a5e',callback:v=>'Rs.'+v.toLocaleString()}}}}
+    });
+
+    // tips
+    const tips = [];
+    if (netCF < 0) tips.push({icon:'🔴', text:'<strong>Negative cash flow detected.</strong> Prioritise selling your highest CM products first to cover fixed costs faster.'});
+    const highCM = rows.filter(r=>r.cm>0).sort((a,b)=>b.totalCM-a.totalCM).slice(0,2);
+    if (highCM.length) tips.push({icon:'⭐', text:`<strong>${highCM.map(r=>r.name.split('-')[0].trim()).join(' & ')}</strong> generate the most cash flow. Focus marketing spend here.`});
+    if (fc > totR*0.5 && totR>0) tips.push({icon:'🏢', text:'<strong>Fixed costs are above 50% of revenue.</strong> Try to increase sales volume or renegotiate fixed expenses like rent or subscriptions.'});
+    if (vcTotal > 0 && vc > 0) tips.push({icon:'📦', text:`Variable cost is <strong>Rs.${vc.toLocaleString()} per unit</strong>. Bulk purchasing raw materials could lower this and improve cash flow per sale.`});
+    tips.push({icon:'📅', text:'<strong>Track cash flow monthly.</strong> Compare periods to spot seasonal dips and plan inventory purchases ahead of peak demand.'});
+    tips.push({icon:'💳', text:'<strong>Collect payments upfront</strong> via online checkout to maintain positive cash flow. Avoid offering credit terms to wholesale buyers without planning for the gap.'});
+    document.getElementById('cfTipsContent').innerHTML = tips.map(t=>`<div class="cf-tip-item"><span style="font-size:16px;flex-shrink:0;">${t.icon}</span><span>${t.text}</span></div>`).join('');
+}
+
+
+function renderAll() {
+    renderStats(currentAgg);
+    renderPnL(currentAgg);
+    renderCostPie(currentAgg);
+    renderBEP();
+    renderBEPTable(currentAgg);
+    renderMarginChart(currentAgg);
+    renderRevenue(currentAgg);
+    renderCashFlow(currentAgg);
+}
+
+async function updateAll() {
+    if (!cachedOrders.length) await fetchOrders();
+    await fetchRetailData();  // refresh retail from Firestore
+    await fetchOutletData();  // refresh outlet from Firestore
+    const ym = document.getElementById('monthSelect').value;
+    const orders = ym==='all' ? cachedOrders : ordersForMonth(cachedOrders, ym);
+    currentAgg = aggregateByCode(orders);
+    renderAll();
+}
+
+// ─────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+    // Nav buttons
+    document.getElementById('btnSales').addEventListener('click', () => location.href='analysis.html');
+    document.getElementById('btnOrders').addEventListener('click', () => location.href='admin.html');
+    document.getElementById('btnRecalc').addEventListener('click', updateAll);
+    document.getElementById('btnAddFixed').addEventListener('click', () => addRow('fixed'));
+    document.getElementById('btnAddVar').addEventListener('click', () => addRow('variable'));
+    document.getElementById('saveBtn').addEventListener('click', saveCosts);
+    document.getElementById('monthSelect').addEventListener('change', updateAll);
+    document.getElementById('bepProductSelect').addEventListener('change', renderBEP);
+    document.getElementById('bepPriceOverride').addEventListener('input', renderBEP);
+
+    // Capital recovery
+    document.getElementById('capAmount').addEventListener('input', updateCapitalPreview);
+    document.getElementById('capMonths').addEventListener('input', updateCapitalPreview);
+    document.getElementById('btnAddCapital').addEventListener('click', () => {
+        const label  = document.getElementById('capLabel').value.trim();
+        const amount = parseFloat(document.getElementById('capAmount').value) || 0;
+        const months = parseInt(document.getElementById('capMonths').value)   || 0;
+        if (!label)  { toast('⚠️ Please enter a label for this capital item.', 'error'); return; }
+        if (!amount) { toast('⚠️ Please enter the total capital amount.', 'error'); return; }
+        if (!months) { toast('⚠️ Please enter the recovery period in months.', 'error'); return; }
+        addCapitalItem(label, amount, months);
+        document.getElementById('capLabel').value  = '';
+        document.getElementById('capAmount').value = '';
+        document.getElementById('capMonths').value = '';
+        document.getElementById('capPreview').style.display = 'none';
+        toast('✅ Capital item added! Click Save & Update Costs to keep it.', 'success');
+    });
+
+    // Product select
+    document.getElementById('bepProductSelect').innerHTML =
+        '<option value="ALL">All Products (Blended)</option>' +
+        PRODUCTS.map(p=>`<option value="${p.code}">${p.name}</option>`).join('');
+
+    document.getElementById('statsRow').innerHTML = '<div class="loading">⏳ Loading orders…</div>';
+
+    // Load saved costs instantly from localStorage, then fetch orders
+    loadCosts();
+    updateTotals();
+    await fetchOrders();
+    buildMonthSelect(cachedOrders);
+    await updateAll();
+});
+</script>
+</body>
+</html>
